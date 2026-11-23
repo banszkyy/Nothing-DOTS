@@ -12,6 +12,7 @@ using Unity.Transforms;
 
 [BurstCompile]
 [UpdateInGroup(typeof(TransformSystemGroup))]
+[UpdateAfter(typeof(QuadrantSystem))]
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
 unsafe partial struct CollisionSystem : ISystem
 {
@@ -163,12 +164,17 @@ unsafe partial struct CollisionSystem : ISystem
             for (int i = 0; i < quadrant.Length; i++)
             {
                 QuadrantEntity* a = &quadrant.GetUnsafePtr()[i];
+                if (!SystemAPI.Exists(a->Entity)) continue;
+                if (!SystemAPI.HasComponent<Collider>(a->Entity)) continue;
+
                 var aCollider = SystemAPI.GetComponentRW<Collider>(a->Entity);
                 var aTransform = SystemAPI.GetComponentRW<LocalTransform>(a->Entity);
 
                 for (int j = i + 1; j < quadrant.Length; j++)
                 {
                     QuadrantEntity* b = &quadrant.GetUnsafePtr()[j];
+                    if (!SystemAPI.Exists(b->Entity)) continue;
+                    if (!SystemAPI.HasComponent<Collider>(b->Entity)) continue;
                     var bCollider = SystemAPI.GetComponentRW<Collider>(b->Entity);
                     var bTransform = SystemAPI.GetComponentRW<LocalTransform>(b->Entity);
                     HandleCollision(aTransform.ValueRO.Position, bTransform.ValueRO.Position, ref aCollider.ValueRW, ref bCollider.ValueRW, false, ref state);
@@ -189,6 +195,8 @@ unsafe partial struct CollisionSystem : ISystem
                         for (int j = 0; j < otherQuadrant.Length; j++)
                         {
                             QuadrantEntity* b = &otherQuadrant.GetUnsafePtr()[j];
+                            if (!SystemAPI.Exists(b->Entity)) continue;
+                            if (!SystemAPI.HasComponent<Collider>(b->Entity)) continue;
                             var bCollider = SystemAPI.GetComponentRW<Collider>(b->Entity);
                             var bTransform = SystemAPI.GetComponentRW<LocalTransform>(b->Entity);
                             HandleCollision(aTransform.ValueRO.Position, bTransform.ValueRO.Position, ref aCollider.ValueRW, ref bCollider.ValueRW, true, ref state);

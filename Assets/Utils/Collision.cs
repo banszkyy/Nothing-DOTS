@@ -154,7 +154,9 @@ public static class Collision
 
         for (int i = 0; i < quadrant.Length; i++)
         {
-            if (Intersect(colliderLookup.GetRefRO(quadrant[i].Entity).ValueRO, transformLookup.GetRefRO(quadrant[i].Entity).ValueRO.Position, collider, colliderPosition, out normal, out depth))
+            if (!colliderLookup.TryGetRefRO(quadrant[i].Entity, out RefRO<Collider> _collider)) continue;
+            if (!transformLookup.TryGetRefRO(quadrant[i].Entity, out RefRO<LocalTransform> _transform)) continue;
+            if (Intersect(_collider.ValueRO, _transform.ValueRO.Position, collider, colliderPosition, out normal, out depth))
             { return true; }
         }
 
@@ -175,7 +177,9 @@ public static class Collision
 
         for (int i = 0; i < quadrant.Length; i++)
         {
-            if (Intersect(entityManager.GetComponentData<Collider>(quadrant[i].Entity), entityManager.GetComponentData<LocalTransform>(quadrant[i].Entity).Position, collider, colliderPosition, out normal, out depth))
+            if (!entityManager.TryGetComponentData(quadrant[i].Entity, out Collider _collider)) continue;
+            if (!entityManager.TryGetComponentData(quadrant[i].Entity, out LocalTransform _transform)) continue;
+            if (Intersect(_collider, _transform.Position, collider, colliderPosition, out normal, out depth))
             { return true; }
         }
 

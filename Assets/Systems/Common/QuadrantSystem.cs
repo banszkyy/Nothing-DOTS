@@ -202,6 +202,7 @@ public readonly struct Hit
 }
 
 [BurstCompile]
+[UpdateInGroup(typeof(TransformSystemGroup))]
 public partial struct QuadrantSystem : ISystem
 {
     NativeParallelHashMap<uint, NativeList<QuadrantEntity>> HashMap;

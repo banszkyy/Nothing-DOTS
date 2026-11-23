@@ -3,6 +3,8 @@
 /Temp
 /UserSettings
 /Build
+/Recordings
+/UIElementsSchema
 
 /Assets/Packages
 /Assets/SceneDependencyCache
@@ -13,14 +15,13 @@
 /Assets/_Recovery
 /Assets/UI/Models
 /Assets/Generated
-
+/Assets/SkySeries Freebie/
+/Assets/UI/Fonts/
 /Packages/packages-lock.json
 /Packages/*/tools
 
 /sessions
 /tiles
-
-/Recordings
 
 *.csproj
 *.slnx

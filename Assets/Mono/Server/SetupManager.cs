@@ -159,6 +159,8 @@ public class SetupManager : Singleton<SetupManager>
             return;
         }
 
+        System.Random random = Deterministic ? new System.Random(RandomSeed) : RandomManaged.Shared;
+
         if (SpawnExactUnits)
         {
             foreach (UnitSetup unitSetup in Units)
@@ -194,13 +196,13 @@ public class SetupManager : Singleton<SetupManager>
                 }
                 else
                 {
-                    StartCoroutine(SpawnRandomUnits(prefab, world, randomUnit));
+                    StartCoroutine(SpawnRandomUnits(prefab, world, randomUnit, random));
                 }
             }
         }
     }
 
-    IEnumerator SpawnRandomUnits(Entity prefab, World world, SpreadUnitSetup spreadUnitSetup)
+    IEnumerator SpawnRandomUnits(Entity prefab, World world, SpreadUnitSetup spreadUnitSetup, System.Random random)
     {
         yield return new WaitForSecondsRealtime(0.1f);
 
@@ -208,7 +210,7 @@ public class SetupManager : Singleton<SetupManager>
 
         Debug.Log($"{DebugEx.ServerPrefix} --> Spawning random units started");
 
-        foreach ((Vector2 position, float rotation) in GetPositions(spreadUnitSetup))
+        foreach ((Vector2 position, float rotation) in GetPositions(spreadUnitSetup, random))
         {
             if (c++ > 50)
             {
@@ -234,7 +236,7 @@ public class SetupManager : Singleton<SetupManager>
         Debug.Log($"{DebugEx.ServerPrefix} --> Spawning random units finished");
     }
 
-    IEnumerable<(Vector2 Position, float Rotation)> GetPositions(SpreadUnitSetup spreadUnitSetup)
+    IEnumerable<(Vector2 Position, float Rotation)> GetPositions(SpreadUnitSetup spreadUnitSetup, System.Random random)
     {
         Vector2 start = spreadUnitSetup.Start;
         Vector2 end = spreadUnitSetup.End;
@@ -245,8 +247,6 @@ public class SetupManager : Singleton<SetupManager>
             start = new Vector2(width, width) * -0.5f;
             end = new Vector2(width, width) * 0.5f;
         }
-
-        System.Random random = Deterministic ? new System.Random(RandomSeed) : RandomManaged.Shared;
 
         List<float2> spawned = new(spreadUnitSetup.Count);
 
@@ -352,6 +352,8 @@ public class SetupManager : Singleton<SetupManager>
 
         if (SpawnRandomUnits_)
         {
+            System.Random random = Deterministic ? new System.Random(RandomSeed) : RandomManaged.Shared;
+
             foreach (SpreadUnitSetup spreadUnitSetup in RandomUnits)
             {
                 if (!spreadUnitSetup.RandomPosition || Deterministic)
@@ -362,7 +364,7 @@ public class SetupManager : Singleton<SetupManager>
                     List<MeshFilter> meshes = root == null ? new() : root.GetAllComponents<MeshFilter>();
                     if (meshes.Count == 0)
                     {
-                        foreach ((Vector2 position, _) in GetPositions(spreadUnitSetup))
+                        foreach ((Vector2 position, _) in GetPositions(spreadUnitSetup, random))
                         {
                             if (i++ > 100) break;
                             Gizmos.DrawSphere(new Vector3(position.x, PositionY, position.y), UnitRadius);
@@ -370,7 +372,7 @@ public class SetupManager : Singleton<SetupManager>
                     }
                     else
                     {
-                        foreach ((Vector2 position, float rotation) in GetPositions(spreadUnitSetup))
+                        foreach ((Vector2 position, float rotation) in GetPositions(spreadUnitSetup, random))
                         {
                             if (i++ > 100) break;
                             Vector3 p = new(position.x, PositionY, position.y);
@@ -437,6 +439,7 @@ public class SetupManager : Singleton<SetupManager>
             {
                 foreach (SpreadUnitSetup spreadUnitSetup in t.RandomUnits)
                 {
+                    if (spreadUnitSetup.Density > 0f) continue;
                     Vector3 start = UnityEditor.Handles.PositionHandle(
                         new Vector3(spreadUnitSetup.Start.x, PositionY, spreadUnitSetup.Start.y),
                         quaternion.identity

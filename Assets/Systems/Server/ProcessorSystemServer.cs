@@ -599,7 +599,7 @@ unsafe partial struct ProcessorSystemServer : ISystem
     }
 }
 
-[BurstCompile]
+// TODO [BurstCompile]
 unsafe partial struct ProcessorChunkJob : IJobChunk
 {
     [ReadOnly] public required NativeArray<ExternalFunctionScopedSync>.ReadOnly scopedExternalFunctions;

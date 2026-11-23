@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RadioEnvironmentAuthoring
   PathLossExp: 3.5
-  RefLossDb: 80
+  RefLossDb: 65
   ObstructionDb: 12
   BandwidthHz: 25000
   RequiredSnrDb: 20

@@ -76,11 +76,13 @@ class RadioTuner : MonoBehaviour
         float rangeMain = WirelessTransmissionSystemServer.MaxRange(tx, BeamHalvings, env.BestRadioReceiver, env, offAxisDeg: 0f);
         float rangeFloor = WirelessTransmissionSystemServer.MaxRange(tx, BeamHalvings, env.BestRadioReceiver, env, offAxisDeg: 180f);
 
-        int diff = (int)Mathf.Ceil(maxRadius / Cell.Size);
+        int diff = Mathf.Min(50, (int)Mathf.Ceil(maxRadius / Cell.Size));
+        int i = 5000;
         for (int x = -diff; x <= diff; x++)
         {
             for (int z = -diff; z <= diff; z++)
             {
+                if (i-- <= 0) break;
                 Cell p = Cell.ToGrid(transform.position) + new Cell(x, z);
                 if (!WirelessTransmissionSystemServer.IsCellCovered(transform.position, new SendRequest() { BeamHalvings = BeamHalvings, Aim = math.normalizesafe(AimPosition.position - transform.position, new float3(0f, -1f, 0f)) }, p, tx, env, rangeMain, rangeFloor))
                 {

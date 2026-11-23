@@ -30,6 +30,11 @@ partial struct CombatTurretProcessorSystem : ISystem
             random = Unity.Mathematics.Random.CreateFromIndex(*(uint*)&v);
         }
 
+        var visualEffectSpawnArchetype = state.EntityManager.CreateArchetype(stackalloc ComponentType[]
+         {
+            ComponentType.ReadWrite<VisualEffectSpawn>(),
+        });
+
         foreach (var (processor, memory, turret, logBuffer, log, entity) in
             SystemAPI.Query<RefRW<Processor>, DynamicBuffer<ProcessorMemoryBuffer>, RefRW<CombatTurret>, DynamicBuffer<BufferedLogPiece>, RefRW<LogPieces>>()
             .WithEntityAccess())
@@ -77,7 +82,7 @@ partial struct CombatTurretProcessorSystem : ISystem
             switch (mapped.CombatTurret.Command)
             {
                 case TurretCommand.None:
-                    break;
+                    continue;
                 case TurretCommand.ShootNow:
                 {
                     mapped.CombatTurret.Command = TurretCommand.None;
@@ -85,7 +90,7 @@ partial struct CombatTurretProcessorSystem : ISystem
                     if (turret.ValueRO.CurrentMagazineSize <= 0 || turret.ValueRO.BulletReloadProgress < turret.ValueRO.BulletReload)
                     { continue; }
 
-                    goto shoot;
+                    break;
                 }
                 case TurretCommand.ShootOnce:
                 {
@@ -93,15 +98,12 @@ partial struct CombatTurretProcessorSystem : ISystem
                     { continue; }
 
                     mapped.CombatTurret.Command = TurretCommand.None;
-                    goto shoot;
+                    break;
                 }
                 default:
                     mapped.CombatTurret.Command = TurretCommand.None;
-                    break;
+                    continue;
             }
-
-            continue;
-        shoot:;
 
             int projectileIndex = turret.ValueRO.Projectile;
             if (projectileIndex == -1) continue;
@@ -120,8 +122,9 @@ partial struct CombatTurretProcessorSystem : ISystem
 
             if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
 
+            new UnitLog_CombatTurret_Shoot(MonoTime.UnixSeconds, ++log.ValueRW.LastIndex).Write(logBuffer);
+
             Entity instance = commandBuffer.Instantiate(projectiles[turret.ValueRO.Projectile].Prefab);
-            commandBuffer.SetComponent(instance, LocalTransform.FromPosition(shootPosition.ValueRO.Position));
             commandBuffer.SetComponent<Projectile>(instance, new()
             {
                 Velocity = velocity,
@@ -130,10 +133,10 @@ partial struct CombatTurretProcessorSystem : ISystem
                 DustImpactEffect = projectiles[projectileIndex].DustImpactEffect,
             });
 
-            new UnitLog_CombatTurret_Shoot(MonoTime.UnixSeconds, ++log.ValueRW.LastIndex).Write(logBuffer);
-
-            if (turret.ValueRO.ShootEffect != -1)
+            if (state.WorldUnmanaged.IsServer())
             {
+                commandBuffer.SetComponent(instance, LocalTransform.FromPosition(shootPosition.ValueRO.Position));
+
                 NetcodeUtils.CreateRPC(commandBuffer, state.WorldUnmanaged, new ShootRpc()
                 {
                     Position = shootPosition.ValueRO.Position,
@@ -142,6 +145,26 @@ partial struct CombatTurretProcessorSystem : ISystem
                     VisualEffectIndex = turret.ValueRO.ShootEffect,
                     Source = SystemAPI.GetComponentRO<GhostInstance>(entity).ValueRO,
                 });
+            }
+            else
+            {
+                commandBuffer.SetComponent<LocalTransform>(instance, new()
+                {
+                    Position = shootPosition.ValueRO.Position,
+                    Rotation = quaternion.LookRotation(math.normalizesafe(velocity), new float3(0f, 1f, 0f)),
+                    Scale = SystemAPI.GetComponent<LocalTransform>(projectiles[turret.ValueRO.Projectile].Prefab).Scale
+                });
+
+                if (turret.ValueRO.ShootEffect >= 0)
+                {
+                    Entity visualEffectSpawn = commandBuffer.CreateEntity(visualEffectSpawnArchetype);
+                    commandBuffer.SetComponent<VisualEffectSpawn>(visualEffectSpawn, new()
+                    {
+                        Position = shootPosition.ValueRO.Position,
+                        Rotation = quaternion.LookRotation(math.normalizesafe(velocity), new float3(0f, 1f, 0f)).ToEuler(),
+                        Index = turret.ValueRO.ShootEffect,
+                    });
+                }
             }
         }
     }

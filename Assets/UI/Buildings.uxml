@@ -1,9 +1,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" editor-extension-mode="False">
     <ui:Template name="BuildingsItem" src="project://database/Assets/UI/BuildingsItem.uxml?fileID=9197481963319205126&amp;guid=4cbb2ccfd25a69eebb2da7119de9ca62&amp;type=3#BuildingsItem"/>
     <Style src="project://database/Assets/UI/Styles/Style.uss?fileID=7433441132597879392&amp;guid=c2d58f7c49026b5c192353093602f48b&amp;type=3#Style"/>
-    <ui:GroupBox text="Buildings" name="buildings-panel" class="panel" style="bottom: 0; position: absolute; right: 0; left: 0;">
-        <ui:ScrollView name="buildings-container" scroll-deceleration-rate="0,135" elasticity="0,1" class="menulist">
-            <ui:Instance template="BuildingsItem"/>
-        </ui:ScrollView>
-    </ui:GroupBox>
+    <ui:VisualElement name="buildings-panel" class="panel" style="left: 0; bottom: 0; right: 0; position: absolute; width: auto; height: auto; max-width: none; max-height: none; min-width: auto;">
+        <ui:VisualElement name="panel-content" style="flex-grow: 1;">
+            <ui:ScrollView name="buildings-container" scroll-deceleration-rate="0,135" elasticity="0,1" class="menulist">
+                <ui:Instance template="BuildingsItem"/>
+            </ui:ScrollView>
+        </ui:VisualElement>
+        <ui:Label text="Buildings" name="panel-title"/>
+    </ui:VisualElement>
 </ui:UXML>

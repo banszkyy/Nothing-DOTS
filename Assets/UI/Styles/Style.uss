@@ -1,32 +1,57 @@
 :root {
     --error: #ff3f19;
-    --warning: #ffa033;
+    --warning: #ff951c;
     --success: #45ff7a;
     --info: #2ea9e7;
     --foregroundPrimary: #e0def4;
     --foregroundSecondary: #908caa;
-    --windowBackground: #000000;
-    --windowBorder: #555555;
-    --widgetBackground: #000000;
-    --widgetBorder: #000000;
-    --unfocusedBackground: #000000;
-    --unfocusedBorder: #555555;
-    --focusedBackground: #000000;
-    --focusedForeground: #ffffff;
-    --focusedBorder: #ffffff;
-    --activeBackground: #ffffff;
-    --activeForeground: #000000;
-    --activeBorder: #ffffff;
+    --windowBackground: #000;
+    --windowBorder: #777;
+    --windowTitle: #999;
+    --widgetBackground: #000;
+    --widgetBorder: #000;
+    --unfocusedBackground: #000;
+    --unfocusedBorder: #444;
+    --focusedBackground: #000;
+    --focusedForeground: #fff;
+    --focusedBorder: #fff;
+    --hoverBackground: #fff;
+    --hoverForeground: #000;
+    --hoverBorder: #fff;
+    --activeBackground: #000;
+    --activeForeground: #fff;
+    --activeBorder: #fff;
+    --selectionColor: #8888;
     -unity-font-definition: url("project://database/Assets/UI/Fonts/UbuntuNerdFont-Regular.ttf?fileID=12800000&guid=6543d423e60b6f58e8760292a8f19e0e&type=3#UbuntuNerdFont-Regular");
 }
 
 .panel {
     background-color: var(--windowBackground);
     min-width: 150px;
-    border-color: var(--windowBorder);
-    border-width: 1px;
     max-width: 90%;
     max-height: 90%;
+    width: 70%;
+    height: 70%;
+}
+
+.panel > #panel-title {
+    margin: 2px;
+    margin-left: 12px;
+    padding: 0px;
+    position: absolute;
+    font-size: 10px;
+    -unity-font-style: bold;
+    background-color: var(--windowBackground);
+    color: var(--windowTitle);
+}
+
+.panel > #panel-content {
+    margin: 4px;
+    padding: 4px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-color: var(--windowBorder);
+    border-width: 1px;
 }
 
 Label { 
@@ -53,6 +78,11 @@ Label.info {
     color: var(--info);
 }
 
+TextField {
+    padding: 0px;
+
+}
+
 TextField > #unity-text-input {
     background-color: var(--unfocusedBackground);
     border-color: var(--unfocusedBorder);
@@ -62,6 +92,8 @@ TextField > #unity-text-input {
     padding-top: 1px;
     padding-bottom: 1px;
     --unity-cursor-color: var(--foregroundPrimary);
+    --unity-selection-color: var(--selectionColor);
+    
     border-width: 1px;
 }
 
@@ -83,11 +115,24 @@ Button {
     padding-bottom: 0;
 }
 
-Button:enabled:hover,
 Button:enabled:focus {
     background-color: var(--focusedBackground);
     border-color: var(--focusedBorder);
     color: var(--focusedForeground);
+}
+
+Button:enabled:focus Label {
+    color: var(--focusedForeground);
+}
+
+Button:enabled:hover {
+    background-color: var(--hoverBackground);
+    border-color: var(--hoverBorder);
+    color: var(--hoverForeground);
+}
+
+Button:enabled:hover Label {
+    color: var(--hoverForeground);
 }
 
 Button:enabled:active {
@@ -177,7 +222,7 @@ TextField > Label {
     border-bottom-left-radius: 0;
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
-    background-color: #000000;
+    background-color: #000;
     -unity-background-image-tint-color: #303030;
 }
 
@@ -494,13 +539,13 @@ ProgressBar Label {
 .unity-toggle__checkmark {
     border-width: 0px;
     background-color: transparent;
-    -unity-background-image-tint-color: #ffffff;
+    -unity-background-image-tint-color: #fff;
 }
 
 .hud-item {
     margin: 0px 0px;
     padding: 0px 4px;
-    background-color: #000000;
+    background-color: #000;
 }
 
 .hud-item Label {

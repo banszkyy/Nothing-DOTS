@@ -5,18 +5,18 @@
     <ui:Template name="TerminalProgressItem" src="project://database/Assets/UI/TerminalProgressItem.uxml?fileID=9197481963319205126&amp;guid=9eea0e1bced7ce10ba2cf37db8517d65&amp;type=3#TerminalProgressItem"/>
     <Style src="project://database/Assets/UI/Styles/Processor.uss?fileID=7433441132597879392&amp;guid=913710a6a48cfd2aa9a2b83710b5d436&amp;type=3#Processor"/>
     <Style src="project://database/Assets/UI/Styles/Style.uss?fileID=7433441132597879392&amp;guid=c2d58f7c49026b5c192353093602f48b&amp;type=3#Style"/>
-    <ui:VisualElement name="wrapper" class="overall-indicator-debugging" style="flex-grow: 1; border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-left-width: 2px;">
+    <ui:VisualElement name="wrapper" class="overall-indicator-debugging" style="flex-grow: 1; border-top-width: 0; border-right-width: 2px; border-bottom-width: 2px; border-left-width: 2px;">
         <ui:VisualElement name="panel-status" style="flex-direction: row; flex-shrink: 0; flex-basis: 20px;">
             <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                 <ui:Label text="\udb86\udd78" name="icon-status" parse-escape-sequences="true" style="font-size: 10px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 2px; padding-bottom: 0; padding-left: 2px; -unity-text-align: middle-left; -unity-font-style: bold;"/>
                 <ui:Label text="Loading ..." name="label-status" style="font-size: 10px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 2px; padding-bottom: 0; padding-left: 2px; -unity-text-align: middle-left; flex-grow: 1; -unity-font-style: bold;"/>
             </ui:VisualElement>
-            <ui:Button text="\udb80\udfe4" name="button-halt-continue" parse-escape-sequences="true" tooltip="Halt Processor" style="margin-right: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; width: 16px; height: 16px;"/>
-            <ui:Button text="\udb81\udc50" name="button-reset" parse-escape-sequences="true" tooltip="Restart Processor" style="margin-right: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; width: 16px; height: 16px;"/>
-            <ui:Button text="\udb80\udce4" name="button-debug" parse-escape-sequences="true" tooltip="Debug" style="margin-right: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; width: 16px; height: 16px;"/>
+            <ui:Button text="START" name="button-halt-continue" parse-escape-sequences="true" tooltip="Halt Processor" style="margin-right: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; font-size: 10px; -unity-font-style: bold;"/>
+            <ui:Button text="RESTART" name="button-reset" parse-escape-sequences="true" tooltip="Restart Processor" style="margin-right: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; font-size: 10px; -unity-font-style: bold;"/>
+            <ui:Button text="DEBUG" name="button-debug" parse-escape-sequences="true" tooltip="Debug" style="margin-right: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; -unity-font-style: bold; font-size: 10px;"/>
         </ui:VisualElement>
         <ui:VisualElement name="panel-source" style="flex-direction: row; flex-shrink: 0; flex-basis: 20px;">
-            <ui:Label text="\uf023" name="source-lock-icon" parse-escape-sequences="true" tooltip="Source Version Locked" class="warning" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 2px; margin-bottom: 0; margin-left: 2px; font-size: 10px; -unity-text-align: middle-center;"/>
+            <ui:Label text="\uf023" name="source-lock-icon" parse-escape-sequences="true" tooltip="Source Version Locked" class="secondary" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 2px; margin-bottom: 0; margin-left: 2px; font-size: 10px; -unity-text-align: middle-center;"/>
             <ui:TextField name="input-source-path" tooltip="Source File Path" value="what" style="flex-grow: 1; margin-top: 2px; margin-right: 2px; margin-bottom: 2px; margin-left: 2px; font-size: 10px; height: 16px;"/>
             <ui:Button text="\ue5fe" name="button-select" parse-escape-sequences="true" tooltip="Select File" style="margin-top: 2px; margin-right: 2px; margin-bottom: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; width: 16px; height: 16px; font-size: 12px;"/>
             <ui:Button text="\udb80\ude38" name="button-hotreload" parse-escape-sequences="true" tooltip="Hot-reload" style="margin-top: 2px; margin-right: 2px; margin-bottom: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; width: 16px; height: 16px; font-size: 12px;"/>

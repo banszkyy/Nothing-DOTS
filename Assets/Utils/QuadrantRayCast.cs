@@ -19,15 +19,18 @@ public static class QuadrantRayCast
         {
             if ((entities[i].Layer & ray.Layer) == 0u) continue;
 
+            if (!colliderLookup.TryGetRefRO(entities[i].Entity, out RefRO<Collider> collider)) continue;
+            if (!transformLookup.TryGetRefRO(entities[i].Entity, out RefRO<LocalTransform> localTransform)) continue;
+
             if (ray.ExcludeContainingBodies && CollisionSystem.Contains(
-                    colliderLookup.GetRefRO(entities[i].Entity).ValueRO,
-                    transformLookup.GetRefRO(entities[i].Entity).ValueRO.Position,
+                    collider.ValueRO,
+                    localTransform.ValueRO.Position,
                     ray.Start))
             { continue; }
 
             if (!CollisionSystem.Raycast(
-                    colliderLookup.GetRefRO(entities[i].Entity).ValueRO,
-                    transformLookup.GetRefRO(entities[i].Entity).ValueRO.Position,
+                    collider.ValueRO,
+                    localTransform.ValueRO.Position,
                     ray,
                     out float distance))
             { continue; }
@@ -56,15 +59,18 @@ public static class QuadrantRayCast
         {
             if ((entities[i].Layer & ray.Layer) == 0u) continue;
 
+            if (!entityManager.TryGetComponentData(entities[i].Entity, out Collider collider)) continue;
+            if (!entityManager.TryGetComponentData(entities[i].Entity, out LocalTransform localTransform)) continue;
+
             if (ray.ExcludeContainingBodies && CollisionSystem.Contains(
-                    entityManager.GetComponentData<Collider>(entities[i].Entity),
-                    entityManager.GetComponentData<LocalTransform>(entities[i].Entity).Position,
+                    collider,
+                    localTransform.Position,
                     ray.Start))
             { continue; }
 
             if (!CollisionSystem.Raycast(
-                    entityManager.GetComponentData<Collider>(entities[i].Entity),
-                    entityManager.GetComponentData<LocalTransform>(entities[i].Entity).Position,
+                    collider,
+                    localTransform.Position,
                     ray,
                     out float distance))
             { continue; }

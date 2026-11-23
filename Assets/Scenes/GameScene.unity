@@ -16,7 +16,7 @@ RenderSettings:
   serializedVersion: 10
   m_Fog: 1
   m_FogColor: {r: 0.09803922, g: 0.10980392, b: 0.11764706, a: 1}
-  m_FogMode: 3
+  m_FogMode: 2
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
@@ -135,7 +135,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &13680550
 Transform:
   m_ObjectHideFlags: 0
@@ -179,7 +179,7 @@ Transform:
   m_GameObject: {fileID: 15512329}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -25.8, y: 0, z: -20.6}
+  m_LocalPosition: {x: 1.2, y: 0, z: -45}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -343,7 +343,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40cef477b954accd0ad7e900fc1e08d5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SpawnExactUnits: 1
+  SpawnExactUnits: 0
   Units:
   - Prefab: {fileID: 1289979656329170851, guid: 9a341ad25308cd27d8c38c9c9143c6fb,
       type: 3}
@@ -441,28 +441,39 @@ MonoBehaviour:
     Spawn:
       x: 10.495483
       y: 0.5822334
-  SpawnRandomUnits_: 0
+  SpawnRandomUnits_: 1
   RandomUnits:
   - Prefab: {fileID: 1287691938842737703, guid: b686aecd0774a0eb98551c108a20bb36,
       type: 3}
     Script: 
     Team: 0
-    Enabled: 0
-    Count: 50
-    Density: 50
-    Start: {x: -1.1416454, y: -2.2955537}
-    End: {x: 0, y: 0}
+    Enabled: 1
+    Count: 150
+    Density: 0
+    Start: {x: -500, y: -500}
+    End: {x: 500, y: 500}
     RandomRotation: 1
     RandomPosition: 1
   - Prefab: {fileID: 8427767388040926130, guid: cc59288c4e704e5c696de44ebc0bbb67,
       type: 3}
-    Script: 
+    Script: gunner.vi
     Team: 1
     Enabled: 1
     Count: 500
     Density: 0
-    Start: {x: -100, y: -100}
-    End: {x: 100, y: 100}
+    Start: {x: -300, y: -300}
+    End: {x: 300, y: 300}
+    RandomRotation: 1
+    RandomPosition: 1
+  - Prefab: {fileID: 5149663897553547423, guid: c1c816a40b9670446ae86e279d6c0e8f,
+      type: 3}
+    Script: 
+    Team: 0
+    Enabled: 1
+    Count: 10
+    Density: 0
+    Start: {x: -600, y: -600}
+    End: {x: 600, y: 600}
     RandomRotation: 1
     RandomPosition: 1
   Deterministic: 1
@@ -2688,7 +2699,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1323827596
 Transform:
   m_ObjectHideFlags: 0
@@ -3038,7 +3049,7 @@ Transform:
   m_GameObject: {fileID: 1460299518}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0.7071068, w: 0}
-  m_LocalPosition: {x: 0, y: 15, z: 0}
+  m_LocalPosition: {x: 0, y: 30, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3318,7 +3329,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1545962553
 Transform:
   m_ObjectHideFlags: 0
@@ -3328,7 +3339,7 @@ Transform:
   m_GameObject: {fileID: 1545962552}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 1, z: 1.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -3678,8 +3689,9 @@ MonoBehaviour:
   KeyZoomSpeed: 0.2
   WheelZoomSpeed: 40
   ZoomDampening: 7.5
-  MinHeight: 0.5
+  MinHeight: 5
   MaxHeight: 500
+  MinFloorHeight: 1
   MaxRotationSpeed: 0.2
   EdgeTolerance: 0.05
   UseScreenEdge: 0
@@ -3699,14 +3711,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1768714744}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.2588191, y: 0, z: 0, w: 0.9659258}
+  m_LocalRotation: {x: 0.46193978, y: 0.33141357, z: -0.19134171, w: 0.8001032}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1460299522}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 30, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 60, y: 45, z: 0}
 --- !u!1 &1821531562
 GameObject:
   m_ObjectHideFlags: 0

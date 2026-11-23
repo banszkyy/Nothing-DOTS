@@ -25,6 +25,7 @@ public class CameraControl : Singleton<CameraControl>
     [SerializeField] float ZoomDampening = 7.5f;
     [SerializeField] float MinHeight = 1f;
     [SerializeField] float MaxHeight = 500f;
+    [SerializeField] float MinFloorHeight = 1f;
 
     [Header("Rotation")]
 
@@ -131,9 +132,9 @@ public class CameraControl : Singleton<CameraControl>
 
         if (TerrainGenerator.Instance.TrySample(new float2(CameraTransform.position.x, CameraTransform.position.z), out height))
         {
-            if (CameraTransform.position.y <= height + MinHeight)
+            if (CameraTransform.position.y <= height + MinFloorHeight)
             {
-                CameraTransform.position = new Vector3(CameraTransform.position.x, height + MinHeight, CameraTransform.position.z);
+                CameraTransform.position = new Vector3(CameraTransform.position.x, height + MinFloorHeight, CameraTransform.position.z);
             }
         }
 

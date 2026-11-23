@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Prefab: {fileID: 8427767388040926130, guid: cc59288c4e704e5c696de44ebc0bbb67, type: 3}
   Thumbnail: {fileID: 2800000, guid: ba49acfb77f337e63a2ec4bcd0d692d8, type: 3}
-  HologramPrefab: {fileID: 6593782092608518271, guid: 3d7e41167d38fa223a576f901adb892e,
+  HologramPrefab: {fileID: 7571848105490832767, guid: 3d7e41167d38fa223a576f901adb892e,
     type: 3}
   ProductionTime: 1
   RequiredResources: 1
