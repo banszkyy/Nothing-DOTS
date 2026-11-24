@@ -302,20 +302,23 @@ public partial struct BuildingSystemServer : ISystem
             commandBuffer.RemoveComponent<InitializingWires>(entityA);
         }
 
-        foreach (var (placeholder, transform, owner, unitTeam, entity) in
-            SystemAPI.Query<RefRW<BuildingPlaceholder>, RefRO<LocalTransform>, RefRO<GhostOwner>, RefRO<UnitTeam>>()
+        foreach (var (placeholder, transform, unitTeam, entity) in
+            SystemAPI.Query<RefRW<BuildingPlaceholder>, RefRO<LocalTransform>, RefRO<UnitTeam>>()
             .WithEntityAccess())
         {
-            if (placeholder.ValueRO.CurrentProgress < placeholder.ValueRO.TotalProgress) continue;
+            if (placeholder.ValueRO.TakenResources < placeholder.ValueRO.RequiredResources) continue;
 
             if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
 
             Entity newEntity = commandBuffer.Instantiate(placeholder.ValueRO.BuildingPrefab);
             commandBuffer.SetComponent<LocalTransform>(newEntity, LocalTransform.FromPositionRotation(transform.ValueRO.Position, transform.ValueRO.Rotation));
-            commandBuffer.SetComponent<GhostOwner>(newEntity, new()
+            if (SystemAPI.TryGetComponent(entity, out GhostOwner owner))
             {
-                NetworkId = owner.ValueRO.NetworkId,
-            });
+                commandBuffer.SetComponent<GhostOwner>(newEntity, new()
+                {
+                    NetworkId = owner.NetworkId,
+                });
+            }
             commandBuffer.SetComponent<UnitTeam>(newEntity, new()
             {
                 Team = unitTeam.ValueRO.Team,
@@ -492,12 +495,6 @@ public partial struct BuildingSystemServer : ISystem
             //    }
             //}
 
-            if (_player.Resources < building.RequiredResources)
-            {
-                Debug.Log(string.Format($"{DebugEx.ServerPrefix} Can't place building \"{{0}}\": not enought resources ({{1}} < {{2}})", building.Name, _player.Resources, building.RequiredResources));
-                return false;
-            }
-
             if (SystemAPI.HasComponent<Extractor>(building.Prefab))
             {
                 foreach (var resource in
@@ -515,16 +512,15 @@ public partial struct BuildingSystemServer : ISystem
             ok:;
             }
 
-            SystemAPI.GetComponentRW<Player>(player).ValueRW.Resources -= building.RequiredResources;
-
             newEntity = commandBuffer.Instantiate(building.PlaceholderPrefab);
             commandBuffer.SetComponent<LocalTransform>(newEntity, LocalTransform.FromPosition(position));
             commandBuffer.SetComponent<BuildingPlaceholder>(newEntity, new()
             {
                 BuildingName = building.Name,
                 BuildingPrefab = building.Prefab,
-                CurrentProgress = 0f,
-                TotalProgress = building.ConstructionTime,
+                TakenResources = 0,
+                RequiredResources = building.RequiredResources,
+                RateMultiplier = building.RateMultiplier,
                 Source = source,
             });
         }
@@ -532,10 +528,13 @@ public partial struct BuildingSystemServer : ISystem
         {
             Team = _player.Team,
         });
-        commandBuffer.SetComponent<GhostOwner>(newEntity, new()
+        if (networkId != default)
         {
-            NetworkId = networkId.Value,
-        });
+            commandBuffer.SetComponent<GhostOwner>(newEntity, new()
+            {
+                NetworkId = networkId.Value,
+            });
+        }
         if (SystemAPI.TryGetComponent(building.PlaceholderPrefab, out Processor proc))
         {
             DynamicBuffer<ProcessorMemoryBuffer> memory = commandBuffer.SetBuffer<ProcessorMemoryBuffer>(newEntity);

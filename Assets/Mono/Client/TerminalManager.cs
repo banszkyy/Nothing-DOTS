@@ -314,11 +314,6 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
     [Header("UI")]
     [SerializeField, NotNull] VisualTreeAsset? FileItem = default;
     [SerializeField, NotNull] VisualTreeAsset? DiagnosticsItem = default;
-    [SerializeField, NotNull] Texture2D? DiagnosticsErrorIcon = default;
-    [SerializeField, NotNull] Texture2D? DiagnosticsWarningIcon = default;
-    [SerializeField, NotNull] Texture2D? DiagnosticsInfoIcon = default;
-    [SerializeField, NotNull] Texture2D? DiagnosticsHintIcon = default;
-    [SerializeField, NotNull] Texture2D? DiagnosticsOptimizationNoticeIcon = default;
     [SerializeField, NotNull] VisualTreeAsset? LogItem = default;
 
     [NotNull] ProcessorSchema? ui = default;
@@ -620,7 +615,7 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
 
         Processor processor = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetComponentData<Processor>(unitEntity);
 
-        if (processor.IsVersionLocked)
+        if (processor.IsVersionLocked || !processor.Source.Code.IsCreated)
         {
             ui.PanelHeap.style.display = DisplayStyle.None;
             return;
@@ -1035,16 +1030,26 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
                             element.Root.userData = item;
                             DiagnosticsLevel fixedLevel = item.Level > parentLevel ? item.Level : parentLevel;
 
-                            element.DiagnosticIcon.style.backgroundImage = fixedLevel switch
+                            element.DiagnosticIcon.text = fixedLevel switch
                             {
-                                DiagnosticsLevel.Error => new StyleBackground(DiagnosticsErrorIcon),
-                                DiagnosticsLevel.Warning => new StyleBackground(DiagnosticsWarningIcon),
-                                DiagnosticsLevel.Information => new StyleBackground(DiagnosticsInfoIcon),
-                                DiagnosticsLevel.Hint => new StyleBackground(DiagnosticsHintIcon),
-                                DiagnosticsLevel.OptimizationNotice => new StyleBackground(DiagnosticsOptimizationNoticeIcon),
-                                DiagnosticsLevel.FailedOptimization => new StyleBackground(DiagnosticsWarningIcon),
-                                _ => new StyleBackground(DiagnosticsInfoIcon),
+                                DiagnosticsLevel.Error => "\uf06a",
+                                DiagnosticsLevel.Warning => "\uf071",
+                                DiagnosticsLevel.Information => "\uf05a",
+                                DiagnosticsLevel.Hint => "\uf0eb",
+                                DiagnosticsLevel.OptimizationNotice => "\uf129",
+                                DiagnosticsLevel.FailedOptimization => "\uf129",
+                                _ => throw new UnreachableException(),
                             };
+                            element.DiagnosticIcon.SetExclusiveClass(fixedLevel switch
+                            {
+                                DiagnosticsLevel.Error => "error",
+                                DiagnosticsLevel.Warning => "warning",
+                                DiagnosticsLevel.Information => "info",
+                                DiagnosticsLevel.Hint => "secondary",
+                                DiagnosticsLevel.OptimizationNotice => "secondary",
+                                DiagnosticsLevel.FailedOptimization => "secondary",
+                                _ => throw new UnreachableException(),
+                            }, new string[] { "error", "warning", "secondary", "info" });
 
                             element.DiagnosticLabel.text = item.Message;
 
@@ -1085,11 +1090,18 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
                         });
                 }
 
-                if (source.Status == CompilationStatus.Done && selectingFile.IsEmpty)
+                if (source.Status == CompilationStatus.Done && selectingFile.IsDefaultOrEmpty && source.Diagnostics.Any(static v => v.Level == DiagnosticsLevel.Error))
                 {
-                    SyncDiagnosticItems(ui.ScrollDiagnostics, source.Diagnostics, default);
-
-                    ui.ScrollDiagnostics.style.display = selectingFile.IsDefaultOrEmpty && source.Diagnostics.Any(static v => v.Level == DiagnosticsLevel.Error) ? DisplayStyle.Flex : DisplayStyle.None;
+                    Diagnostic[] d = source.Diagnostics.Where(v => v.Level is not DiagnosticsLevel.OptimizationNotice and not DiagnosticsLevel.FailedOptimization).ToArray();
+                    if (d.Length == 0)
+                    {
+                        ui.ScrollDiagnostics.style.display = DisplayStyle.None;
+                    }
+                    else
+                    {
+                        ScriptsManager.SyncDiagnosticItems(ui.ScrollDiagnostics, d, default, DiagnosticsItem, _localConnectionId);
+                        ui.ScrollDiagnostics.style.display = DisplayStyle.Flex;
+                    }
                 }
                 else
                 {
@@ -1132,7 +1144,7 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
 
             switch (source == null ? CompilationStatus.None : source.Status)
             {
-                case CompilationStatus.Secuedued:
+                case CompilationStatus.Scheduled:
                 {
                     SetStatus("\udb86\udd78", "Secuedued ...", null);
                     break;

@@ -1,7 +1,7 @@
 public enum CompilationStatus
 {
     None,
-    Secuedued,
+    Scheduled,
     Uploading,
     Compiling,
     Generating,

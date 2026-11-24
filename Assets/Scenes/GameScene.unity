@@ -343,7 +343,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40cef477b954accd0ad7e900fc1e08d5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SpawnExactUnits: 0
+  SpawnExactUnits: 1
   Units:
   - Prefab: {fileID: 1289979656329170851, guid: 9a341ad25308cd27d8c38c9c9143c6fb,
       type: 3}
@@ -397,7 +397,7 @@ MonoBehaviour:
       type: 3}
     Script: server.vi
     Team: 1
-    Enabled: 1
+    Enabled: 0
     Spawn:
       x: -21.437702
       y: 2.9274063
@@ -429,7 +429,7 @@ MonoBehaviour:
       type: 3}
     Script: authenticator.vi
     Team: 1
-    Enabled: 1
+    Enabled: 0
     Spawn:
       x: -4.708014
       y: 0.018801212
@@ -441,6 +441,22 @@ MonoBehaviour:
     Spawn:
       x: 10.495483
       y: 0.5822334
+  - Prefab: {fileID: 2099412289264216910, guid: dcfcb0932d225e2e58109005d1661adf,
+      type: 3}
+    Script: builder.vi
+    Team: 1
+    Enabled: 1
+    Spawn:
+      x: -7.5645156
+      y: 9.672234
+  - Prefab: {fileID: 7887398088158380673, guid: 1272de8941c0e148d961ca7a6f39466d,
+      type: 3}
+    Script: 
+    Team: 1
+    Enabled: 1
+    Spawn:
+      x: -11.82
+      y: 9.312233
   SpawnRandomUnits_: 1
   RandomUnits:
   - Prefab: {fileID: 1287691938842737703, guid: b686aecd0774a0eb98551c108a20bb36,
@@ -458,7 +474,7 @@ MonoBehaviour:
       type: 3}
     Script: gunner.vi
     Team: 1
-    Enabled: 1
+    Enabled: 0
     Count: 500
     Density: 0
     Start: {x: -300, y: -300}

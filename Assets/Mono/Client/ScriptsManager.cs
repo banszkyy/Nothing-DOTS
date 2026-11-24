@@ -78,11 +78,11 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
         RefreshUI();
     }
 
-    void SyncDiagnosticItems(VisualElement container, IReadOnlyCollection<Diagnostic> diagnostics, DiagnosticsLevel parentLevel)
+    public static void SyncDiagnosticItems(VisualElement container, IReadOnlyCollection<Diagnostic> diagnostics, DiagnosticsLevel parentLevel, VisualTreeAsset itemAsset, int? localConnectionId)
     {
         container.SyncList<Diagnostic, TerminalDiagnosticsItemSchema>(
             diagnostics,
-            DiagnosticsItem,
+            itemAsset,
             (item, element, recycled) =>
             {
                 element.Root.userData = item;
@@ -113,7 +113,8 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
 
                 if (item is DiagnosticAt diagnosticAt)
                 {
-                    string? file = FileChunkManagerSystem.ResolveFileUI(diagnosticAt.File, _localConnectionId, out bool isLocal);
+                    bool isLocal = false;
+                    string? file = localConnectionId.HasValue ? FileChunkManagerSystem.ResolveFileUI(diagnosticAt.File, localConnectionId.Value, out isLocal) : diagnosticAt.File.ToString();
                     if (isLocal)
                     {
                         //element.DiagnosticButtonVscode.style.display = DisplayStyle.Flex;
@@ -136,13 +137,18 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
 
                 if (item.SubErrors.Any())
                 {
-                    SyncDiagnosticItems(element.DiagnosticFoldout, item.SubErrors, fixedLevel);
+                    SyncDiagnosticItems(element.DiagnosticFoldout, item.SubErrors, fixedLevel, itemAsset, localConnectionId);
                 }
                 else
                 {
                     element.DiagnosticFoldout.style.display = DisplayStyle.None;
                 }
             });
+    }
+
+    void SyncDiagnosticItems(VisualElement container, IReadOnlyCollection<Diagnostic> diagnostics, DiagnosticsLevel parentLevel)
+    {
+        SyncDiagnosticItems(container, diagnostics, parentLevel, DiagnosticsItem, _localConnectionId);
     }
 
     public void RefreshUI()
@@ -190,7 +196,7 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
             e.StatusIcon.text = source.Status switch
             {
                 CompilationStatus.None => "\uf29c",
-                CompilationStatus.Secuedued => "\uf192",
+                CompilationStatus.Scheduled => "\uf192",
                 CompilationStatus.Uploading => "\uf01b",
                 CompilationStatus.Compiling => "\udb86\udd78",
                 CompilationStatus.Generating => "\udb86\udd78",
@@ -201,7 +207,7 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
             e.StatusIcon.tooltip = source.Status switch
             {
                 CompilationStatus.None => null,
-                CompilationStatus.Secuedued => "Secuedued",
+                CompilationStatus.Scheduled => "Secuedued",
                 CompilationStatus.Uploading => "Uploading",
                 CompilationStatus.Compiling => "Compiling",
                 CompilationStatus.Generating => "Generating",

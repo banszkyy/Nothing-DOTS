@@ -42,7 +42,9 @@
         <ui:ScrollView name="scroll-progresses" style="overflow: hidden;">
             <ui:Instance template="TerminalProgressItem"/>
         </ui:ScrollView>
-        <ui:ScrollView name="scroll-diagnostics" style="overflow: hidden;"/>
+        <ui:ScrollView name="scroll-diagnostics" style="overflow: hidden;">
+            <ui:Instance template="TerminalDiagnosticsItem"/>
+        </ui:ScrollView>
         <ui:ScrollView name="scroll-logs" style="display: none; overflow: hidden;">
             <ui:Instance template="TerminalLogItem"/>
         </ui:ScrollView>

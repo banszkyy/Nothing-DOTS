@@ -86,7 +86,7 @@ public partial class EntityInfoUISystemClient : SystemBase
         foreach (var (uiRef, buildingPlaceholder) in
             SystemAPI.Query<EntityInfoUIReference, RefRO<BuildingPlaceholder>>())
         {
-            uiRef.Value.BuildingProgressPercent = buildingPlaceholder.ValueRO.CurrentProgress / buildingPlaceholder.ValueRO.TotalProgress;
+            uiRef.Value.BuildingProgressPercent = (buildingPlaceholder.ValueRO.TakenResources + buildingPlaceholder.ValueRO.TakenResourcesPortion) / buildingPlaceholder.ValueRO.RequiredResources;
         }
 
         foreach (var (uiRef, transporter) in

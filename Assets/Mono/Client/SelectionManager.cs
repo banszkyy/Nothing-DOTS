@@ -404,7 +404,6 @@ public class SelectionManager : Singleton<SelectionManager>
 
         if (!entityManager.HasComponent<Processor>(selected))
         {
-            Debug.Log($"{DebugEx.ClientPrefix} Cannot get unit commands for `{selected}`: Entity does not have a Processor component");
             return false;
         }
 

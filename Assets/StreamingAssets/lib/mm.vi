@@ -27,6 +27,24 @@ struct MappedMemory_CombatTurret
     float current_angle;
 }
 
+export enum BuilderTurretCommand : byte
+{
+    None,
+    Build,
+    OkResponse,
+    DoneResponse,
+    FailResponse,
+}
+
+struct MappedMemory_BuilderTurret
+{
+    BuilderTurretCommand command;
+    f32 target_rotation;
+    f32 target_angle;
+    f32 current_rotation;
+    f32 current_angle;
+}
+
 struct MappedMemory_Extractor
 {
     byte extract;
@@ -76,6 +94,7 @@ const int GenericModulesSize = sizeof(MappedMemory_GPS) + sizeof(MappedMemory_Ve
 [MSILIncompatible] export const MappedMemory_Leds*           LEDs =            Vehicle + sizeof(MappedMemory_Vehicle);
 
 [MSILIncompatible] export const MappedMemory_CombatTurret*   CombatTurret =    MappedMemoryStart + GenericModulesSize;
+[MSILIncompatible] export const MappedMemory_BuilderTurret*  BuilderTurret =   MappedMemoryStart + GenericModulesSize;
 [MSILIncompatible] export const MappedMemory_Extractor*      Extractor =       MappedMemoryStart + GenericModulesSize;
 //[MSILIncompatible] export const MappedMemory_Transporter*    Transporter =     MappedMemoryStart + GenericModulesSize;
 //[MSILIncompatible] export const MappedMemory_Facility*       Facility =        MappedMemoryStart + GenericModulesSize;

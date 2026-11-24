@@ -40,7 +40,7 @@ public class HUDManager : Singleton<HUDManager>
 
         if (PlayerSystemClient.GetInstance(ConnectionManager.ClientOrDefaultWorld.Unmanaged).TryGetLocalPlayer(out Player localPlayer))
         {
-            ui.LabelResources.text = localPlayer.Resources.ToString();
+            ui.LabelResources.text = (MathF.Floor(localPlayer.Resources * 10f) / 10f).ToString();
             ui.LabelTeam.text = localPlayer.Team.ToString();
 
             ui.LabelResources.parent.style.display = DisplayStyle.Flex;

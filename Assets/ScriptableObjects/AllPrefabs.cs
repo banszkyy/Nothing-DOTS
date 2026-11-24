@@ -292,6 +292,8 @@ class AllPrefabs : ScriptableObject
         {
             GameObject placeholderObject = GenerateHologram(item.Prefab, $"{item.Prefab.name}Placeholder");
 
+            placeholderObject.layer = Layers.GetIndex(Layers.BuildingPlaceholder);
+
             placeholderObject.AddComponent<BuildingPlaceholderAuthoring>();
             placeholderObject.AddComponent<LinkedEntityGroupAuthoring>();
             GhostAuthoringComponent ghostAuthoring = placeholderObject.AddComponent<GhostAuthoringComponent>();

@@ -39,8 +39,8 @@ public partial struct BuilderSystemServer : ISystem
                 turretTransform.ValueRW.Rotation = quaternion.EulerXYZ(0, y, 0);
             }
 
-            if (mapped.BuilderTurret.Command != BuilderTurretCommand.None) continue;
-            mapped.BuilderTurret.Command = BuilderTurretCommand.None;
+            if (mapped.BuilderTurret.Command == BuilderTurretCommand.None) continue;
+            mapped.BuilderTurret.Command = BuilderTurretCommand.FailResponse;
 
             RefRW<LocalToWorld> turretWorldTransform = SystemAPI.GetComponentRW<LocalToWorld>(turret.ValueRO.Turret);
 
@@ -59,9 +59,34 @@ public partial struct BuilderSystemServer : ISystem
 
             if (SystemAPI.HasComponent<BuildingPlaceholder>(hit.Entity.Entity))
             {
-                RefRW<BuildingPlaceholder> building = SystemAPI.GetComponentRW<BuildingPlaceholder>(hit.Entity.Entity);
-                building.ValueRW.CurrentProgress += Builder.BuildSpeed * SystemAPI.Time.DeltaTime;
-                mapped.BuilderTurret.Command = BuilderTurretCommand.OkResponse;
+                var team = SystemAPI.GetComponent<UnitTeam>(hit.Entity.Entity).Team;
+
+                RefRW<Player> player = default;
+
+                foreach (var _player in SystemAPI.Query<RefRW<Player>>())
+                {
+                    if (_player.ValueRO.Team != team) continue;
+                    player = _player;
+                    break;
+                }
+
+                if (player.IsValid)
+                {
+                    RefRW<BuildingPlaceholder> building = SystemAPI.GetComponentRW<BuildingPlaceholder>(hit.Entity.Entity);
+                    float resourcesPortionUsed = math.min(building.ValueRO.RequiredResources - (building.ValueRO.TakenResources + building.ValueRO.TakenResourcesPortion), Builder.BuildSpeed * building.ValueRO.RateMultiplier * SystemAPI.Time.DeltaTime);
+                    resourcesPortionUsed = math.min(resourcesPortionUsed, player.ValueRO.Resources);
+                    building.ValueRW.TakenResourcesPortion += resourcesPortionUsed;
+
+                    if (building.ValueRO.TakenResourcesPortion is >= 1 or <= -1)
+                    {
+                        uint resourcesUsed = (uint)building.ValueRO.TakenResourcesPortion;
+                        player.ValueRW.Resources -= resourcesUsed;
+                        building.ValueRW.TakenResourcesPortion -= resourcesUsed;
+                        building.ValueRW.TakenResources += resourcesUsed;
+                    }
+
+                    mapped.BuilderTurret.Command = building.ValueRW.TakenResources >= building.ValueRW.RequiredResources ? BuilderTurretCommand.DoneResponse : BuilderTurretCommand.OkResponse;
+                }
 #if DEBUG_LINES
                 DebugEx.DrawPoint(ray.GetPoint(hit.Distance), 1f, Color.green, 0.2f, false);
 #endif

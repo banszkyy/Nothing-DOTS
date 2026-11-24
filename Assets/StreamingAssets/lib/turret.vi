@@ -218,7 +218,7 @@ export bool targetat_simple(float2 target, float2* targetedPosition)
     return false;
 }
 
-export byte targetat_simple(float3 target, float3* targetedPosition)
+export bool targetat_simple(float3 target, float3* targetedPosition)
 {
     if (target.x == 0f &&
         target.z == 0f)

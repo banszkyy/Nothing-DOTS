@@ -53,6 +53,8 @@ public enum BuilderTurretCommand : byte
     None,
     Build,
     OkResponse,
+    DoneResponse,
+    FailResponse,
 }
 
 /// <summary>

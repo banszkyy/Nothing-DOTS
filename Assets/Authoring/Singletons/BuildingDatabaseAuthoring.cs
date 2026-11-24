@@ -21,7 +21,7 @@ class BuildingDatabaseAuthoring : MonoBehaviour
                     Name = buildingAuthoring.Prefab.name,
                     Prefab = GetEntity(buildingAuthoring.Prefab, TransformUsageFlags.Dynamic),
                     PlaceholderPrefab = GetEntity(buildingAuthoring.PlaceholderPrefab, TransformUsageFlags.Dynamic),
-                    ConstructionTime = buildingAuthoring.ConstructionTime,
+                    RateMultiplier = buildingAuthoring.ConstructionSpeed,
                     RequiredResources = buildingAuthoring.RequiredResources,
                     RequiredResearch =
                         buildingAuthoring.RequiredResearch != null

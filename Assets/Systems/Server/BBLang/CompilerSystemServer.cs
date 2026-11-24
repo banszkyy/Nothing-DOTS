@@ -75,7 +75,7 @@ public partial class CompilerSystemServer : SystemBase
                 {
                     case CompilationStatus.None:
                         break;
-                    case CompilationStatus.Secuedued:
+                    case CompilationStatus.Scheduled:
                         source.Status = CompilationStatus.Compiling;
                         CancellationTokenSource cancellationTokenSource = new();
                         Tasks.Add((Task.Factory.StartNew(static v => CompileSourceTask(((FileId, bool, CompiledSourceServer, CancellationToken))v), (file, false, source, cancellationTokenSource.Token), cancellationTokenSource.Token, TaskCreationOptions.None, TaskScheduler.Default)
@@ -109,7 +109,7 @@ public partial class CompilerSystemServer : SystemBase
                         if (source.CompiledVersion < source.LatestVersion)
                         {
                             Debug.Log($"{DebugEx.ServerPrefix} [{nameof(CompilerSystemServer)}] Source version changed ({source.CompiledVersion} -> {source.LatestVersion}), recompiling \"{source.SourceFile}\"");
-                            source.Status = CompilationStatus.Secuedued;
+                            source.Status = CompilationStatus.Scheduled;
                             if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
                             SendCompilationStatus(source, commandBuffer);
                         }
@@ -562,7 +562,7 @@ public partial class CompilerSystemServer : SystemBase
         default,
         latestVersion,
         default,
-        CompilationStatus.Secuedued,
+        CompilationStatus.Scheduled,
         0,
         false,
         default,

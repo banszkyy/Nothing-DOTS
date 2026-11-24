@@ -433,8 +433,8 @@ static class SaveManager
                     int i = buildings.IndexOf(w => w.Prefab == v.BuildingPrefab);
                     if (i == -1) Debug.LogError($"Building prefab `{v.BuildingPrefab}` not found");
                     writer.Write(i);
-                    writer.Write(v.CurrentProgress);
-                    writer.Write(v.TotalProgress);
+                    writer.Write(v.TakenResources);
+                    writer.Write(v.RequiredResources);
                 },
                 (reader) =>
                 {
@@ -443,8 +443,8 @@ static class SaveManager
                     return new BuildingPlaceholder()
                     {
                         BuildingPrefab = buildings[i].Prefab,
-                        CurrentProgress = reader.ReadFloat(),
-                        TotalProgress = reader.ReadFloat(),
+                        TakenResources = reader.ReadUint(),
+                        RequiredResources = reader.ReadUint(),
                     };
                 }
             ),
@@ -992,7 +992,7 @@ static class SaveManager
         CompilerSystemServer compilerSystem = serverWorld.GetExistingSystemManaged<CompilerSystemServer>();
         foreach (FileId source in reader.ReadArray((reader) =>
         {
-            return new FileId(reader.ReadFixedString128(), new NetcodeEndPoint(new Unity.NetCode.NetworkId() { Value = reader.ReadInt() }, Entity.Null));
+            return new FileId(reader.ReadFixedString128(), new NetcodeEndPoint(new NetworkId() { Value = reader.ReadInt() }, Entity.Null));
         }))
         {
             bool ok = reader.ReadBool();
@@ -1001,7 +1001,7 @@ static class SaveManager
                 default,
                 1,
                 1,
-                CompilationStatus.Secuedued,
+                CompilationStatus.Scheduled,
                 0,
                 false,
                 default,

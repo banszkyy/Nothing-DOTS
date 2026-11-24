@@ -117,7 +117,6 @@ public partial struct PlayerSystemServer : ISystem
                 commandBuffer.SetComponent<Player>(newPlayer, new()
                 {
                     Team = Player.UnassignedTeam,
-                    IsStartkitSpawned = true,
                     Guid = guid,
                     Nickname = command.ValueRO.Nickname,
                 });
@@ -259,7 +258,7 @@ public partial struct PlayerSystemServer : ISystem
                             });
 
                             DynamicBuffer<ProcessorMemoryBuffer> memory = commandBuffer.SetBuffer<ProcessorMemoryBuffer>(playerInterface);
-                            Processor proc = SystemAPI.GetComponent<Processor>(playerInterface);
+                            Processor proc = SystemAPI.GetComponent<Processor>(prefabs.PlayerInterface);
                             memory.ResizeUninitialized(proc.MemorySize);
                             unsafe
                             {
@@ -284,7 +283,7 @@ public partial struct PlayerSystemServer : ISystem
                             });
 
                             DynamicBuffer<ProcessorMemoryBuffer> memory = commandBuffer.SetBuffer<ProcessorMemoryBuffer>(builder);
-                            Processor proc = SystemAPI.GetComponent<Processor>(builder);
+                            Processor proc = SystemAPI.GetComponent<Processor>(prefabs.Builder);
                             memory.ResizeUninitialized(proc.MemorySize);
                             unsafe
                             {
@@ -309,7 +308,7 @@ public partial struct PlayerSystemServer : ISystem
             }
         }
 
-        foreach ((RefRW<Player> player, RefRW<VirtualPlayer> playerV) in
+        foreach ((RefRW<Player> player, RefRW<VirtualPlayer> _) in
             SystemAPI.Query<RefRW<Player>, RefRW<VirtualPlayer>>())
         {
             if (player.ValueRO.Team == Player.UnassignedTeam)

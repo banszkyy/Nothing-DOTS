@@ -116,7 +116,7 @@ unsafe partial struct ProcessorSystemServer : ISystem
 
     public static ref MappedMemory MappedMemory(DynamicBuffer<ProcessorMemoryBuffer> memory)
     {
-        if (MappedMemoryStart + sizeof(MappedMemory) >= memory.Length) throw new InvalidOperationException($"Memory size {memory.Length} is <= than the requierd {MappedMemoryStart + sizeof(MappedMemory)}");
+        if (MappedMemoryStart + sizeof(MappedMemory) >= memory.Length) throw new InvalidOperationException($"Memory size {memory.Length} is <= than the required {MappedMemoryStart + sizeof(MappedMemory)}");
         return ref Unsafe.AsRef<MappedMemory>(((byte*)memory.GetUnsafePtr()) + MappedMemoryStart);
     }
 

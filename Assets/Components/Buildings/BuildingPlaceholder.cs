@@ -6,7 +6,10 @@ public struct BuildingPlaceholder : IComponentData
 {
     public FixedString32Bytes BuildingName;
     public Entity BuildingPrefab;
-    [GhostField(Quantization = 10)] public float TotalProgress;
-    [GhostField(Quantization = 10)] public float CurrentProgress;
+    [GhostField] public uint RequiredResources;
+    [GhostField] public uint TakenResources;
+    [GhostField(Quantization = 10)] public float TakenResourcesPortion;
+    public float RateMultiplier;
     public FileId Source;
+    public Entity Player;
 }

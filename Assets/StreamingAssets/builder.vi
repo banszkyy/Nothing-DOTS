@@ -1,0 +1,201 @@
+using "lib/api";
+using "lib/turret";
+using "lib/move";
+using "netstack";
+
+[UnitCommand(1, "󰍒")]
+struct CommandMoveTo
+{
+    [Context("position2")] float2 position;
+}
+
+[UnitCommand(2, "󰓾")]
+struct CommandBuildAt
+{
+    [Context("position3")] float3 position;
+}
+
+[UnitCommand(3, "󰹆")]
+struct CommandStop
+{
+    
+}
+
+const int MaxCommandDataSize = 8;
+
+init_heap();
+
+i32 id = (time() as i32) ^ (GPS.position.x as i32) ^ (GPS.position.z as i32);
+i32 address = 0;
+float addressRequestedAt = 0f;
+float pingRequestedAt = 0f;
+float3 serverLastDirection = new float3;
+
+float3 targetedPosition = new float3;
+float3 currentBuildAt = new float3;
+float2 currentDestination = new float2;
+float turretLastUseTime = 0f;
+bool isBuilding = false;
+
+printf("I'm %d\n", [id]);
+
+while (true) {
+    LEDs.custom_led = true;
+
+    /*
+    while (true) {
+        byte[30] buffer;
+        float3 direction;
+        int l = wreceive(&buffer, &direction, (byte*)0);
+        if (!l) break;
+
+        int o = 0;
+
+        if (buffer[o] == (byte)RadioHeaderValues.Downlink) {
+            o++;
+            if (buffer[o] == (byte)Header.DhcpResponseOk) {
+                DhcpResponseOk* req = &buffer[o] as DhcpResponseOk*;
+                if (req.id == id)
+                {
+                    serverLastDirection = direction;
+                    address = req.address;
+                    printf("Received address %d\n", [address]);
+                }
+            } else if (buffer[o] == (byte)Header.AuthChallenge) {
+                AuthChallenge* req = &buffer[o] as AuthChallenge*;
+                if (distancesqr(req.position, GPS.position) < 4f * 4f) {
+                    u8[] res = pack {
+                        new RadioHeader {
+                            header = RadioHeaderValues.Uplink,
+                        },
+                        new AuthResponse {
+                            header = Header.AuthResponse,
+                            authNum = req.authNum,
+                            dst = req.src,
+                        },
+                    };
+                    wsend(&res, res.Length);
+                }
+            } else if (buffer[o] == (byte)Header.Ping) {
+                Ping* req = &buffer[o] as Ping*;
+                if (address && req.dst == address) {
+                    u8[] res = pack {
+                        new RadioHeader {
+                            header = RadioHeaderValues.Uplink,
+                        },
+                        new Pong {
+                            header = Header.Pong,
+                            src = address,
+                            dst = req.src,
+                        },
+                    };
+                    wsend(&res, res.Length, serverLastDirection, 8);
+                }
+            } else if (buffer[o] == (byte)Header.Pong) {
+                Pong* req = &buffer[o] as Pong*;
+                if (address && req.dst == address) {
+                    printf("Pong from %d\n", [req.src]);
+                }
+            }
+        }
+    }
+
+    if (!address && time() - addressRequestedAt > 5f) {
+        printf("Requesting address\n");
+
+        u8[] req = pack {
+            new RadioHeader {
+                header = RadioHeaderValues.Uplink,
+            },
+            new DhcpRequest {
+                header = Header.DhcpRequest,
+                id = id,
+            },
+        };
+        wsend(&req, req.Length);
+        addressRequestedAt = time();
+    }
+    */
+
+    byte[MaxCommandDataSize] _command;
+
+    int commandId = dequeue_command(&_command);
+
+    if (commandId == 1)
+    {
+        CommandMoveTo* command = &_command as CommandMoveTo*;
+        currentBuildAt = new float3;
+        currentDestination = command.position;
+    }
+    else if (commandId == 2)
+    {
+        CommandBuildAt* command = &_command as CommandBuildAt*;
+        currentBuildAt = command.position;
+        currentDestination = new float3;
+    }
+    else if (commandId == 3)
+    {
+        currentBuildAt = new float3;
+        currentDestination = new float3;
+    }
+
+    if (currentBuildAt.x != 0f &&
+        currentBuildAt.z != 0f)
+    {
+        float d = distancesqr(GPS.position, currentBuildAt);
+        if (d < 3f * 3f)
+        {
+            stop_moving();
+
+            if ((byte)BuilderTurret.command == (byte)BuilderTurretCommand.OkResponse)
+            {
+                debug(currentBuildAt, Color.White);
+                BuilderTurret.command = BuilderTurretCommand.None;
+            }
+            else if ((byte)BuilderTurret.command == (byte)BuilderTurretCommand.FailResponse)
+            {
+                debug(currentBuildAt, Color.Red);
+                currentBuildAt = new float3;
+                BuilderTurret.command = BuilderTurretCommand.None;
+            }
+            else if ((byte)BuilderTurret.command == (byte)BuilderTurretCommand.DoneResponse)
+            {
+                debug(currentBuildAt, Color.Green);
+                currentBuildAt = new float3;
+                BuilderTurret.command = BuilderTurretCommand.None;
+            }
+            else if ((byte)BuilderTurret.command == (byte)BuilderTurretCommand.None)
+            {
+                bool targeted = targetat_simple(currentBuildAt, &targetedPosition);
+                turretLastUseTime = time();
+                if (targeted)
+                {
+                    BuilderTurret.command = BuilderTurretCommand.Build;
+                }
+            }
+        }
+        else
+        {
+            move_to(currentBuildAt.x, currentBuildAt.z);
+        }
+    }
+    else
+    {
+        isBuilding = false;
+        if (time() - turretLastUseTime > 2f)
+        {
+            BuilderTurret.target_rotation = 0f;
+            BuilderTurret.target_angle = 0f;
+        }
+    }
+
+    if (currentDestination.x != 0f &&
+        currentDestination.y != 0f)
+    {
+        move_to(currentDestination.x, currentDestination.y);
+    }
+    else
+    {
+        stop_moving();
+    }
+}

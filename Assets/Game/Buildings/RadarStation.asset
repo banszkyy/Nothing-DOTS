@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Prefab: {fileID: 1289979656329170851, guid: 9a341ad25308cd27d8c38c9c9143c6fb, type: 3}
   Thumbnail: {fileID: 2800000, guid: b81b57531b4360e2bab3269e83de0e43, type: 3}
-  PlaceholderPrefab: {fileID: 642406823130175507, guid: d6b528479807d46d2a089c0fa2262568,
+  PlaceholderPrefab: {fileID: 1732838115160951844, guid: d6b528479807d46d2a089c0fa2262568,
     type: 3}
-  HologramPrefab: {fileID: 2129783815284114049, guid: 93a612762c44a3cd28078beb3e8fce2e,
+  HologramPrefab: {fileID: 7469012834947746563, guid: 93a612762c44a3cd28078beb3e8fce2e,
     type: 3}
-  ConstructionTime: 1
-  RequiredResources: 1
+  ConstructionSpeed: 5
+  RequiredResources: 52
   RequiredResearch: {fileID: 11400000, guid: 547b479e188c49eac87f7d2f2bb19aeb, type: 2}

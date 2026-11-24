@@ -142,7 +142,7 @@ class UIDocumentSchemaGenerator : MonoBehaviour
             writer.WriteLine();
             foreach ((string name, (string elementType, string propertyName, XmlElement e, _)) in namedElements.OrderBy(v => v.Key))
             {
-                writer.WriteLine($"        if ({propertyName} is null) Debug.LogError(\"Element \\\"{name}\\\" was not found in document {Path.GetRelativePath(Application.dataPath, xmlFile)}\");");
+                writer.WriteLine($"        if ({propertyName} is null) Debug.LogError(\"{elementType} \\\"{name}\\\" was not found in document {Path.GetRelativePath(Application.dataPath, xmlFile)}\");");
             }
             writer.WriteLine("    }");
             writer.WriteLine("}");
