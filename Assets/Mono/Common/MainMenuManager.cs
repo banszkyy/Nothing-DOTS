@@ -1,12 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using Unity.Collections;
 using Unity.Networking.Transport;
-using Unity.Serialization;
 using UnityEngine.UIElements;
 
 public class MainMenuManager : Singleton<MainMenuManager>, IUISetup
 {
-    [DontSerialize] public string? ConnectionError;
+    internal string? ConnectionError;
 
     public void Setup(VisualElement _ui)
     {

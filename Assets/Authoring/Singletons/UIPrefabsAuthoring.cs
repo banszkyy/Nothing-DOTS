@@ -12,7 +12,7 @@ class UIPrefabsAuthoring : MonoBehaviour
         public override void Bake(UIPrefabsAuthoring authoring)
         {
             Entity entity = GetEntity(TransformUsageFlags.Dynamic);
-            AddComponentObject<UIPrefabs>(entity, new()
+            AddComponent<UIPrefabs>(entity, new()
             {
                 EntityInfo = authoring.EntityInfo,
             });

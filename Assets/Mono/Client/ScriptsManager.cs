@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using LanguageCore;
 using Unity.Entities;
 using Unity.NetCode;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Vibrissa;
 
 public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
 {

@@ -1,7 +1,6 @@
-using System.Diagnostics.CodeAnalysis;
 using Unity.Entities;
 
-public class EntityInfoUIReference : ICleanupComponentData
+public struct EntityInfoUIReference : ICleanupComponentData
 {
-    [NotNull] public EntityInfoUI? Value = default;
+    public UnityObjectRef<EntityInfoUI> Value;
 }

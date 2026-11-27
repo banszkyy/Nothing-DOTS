@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using LanguageCore;
+using Vibrissa;
 
 public interface ICompiledSource
 {

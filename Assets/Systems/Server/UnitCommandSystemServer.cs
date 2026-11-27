@@ -1,10 +1,10 @@
 using System;
-using LanguageCore.Runtime;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
+using Vibrissa.Runtime;
 
 [BurstCompile]
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
@@ -190,6 +190,6 @@ public partial struct UnitCommandSystemServer : ISystem
             return;
         }
 
-        Debug.LogWarning($"{DebugEx.ServerPrefix} Ghost not found");
+        Debug.LogError($"{DebugEx.ServerPrefix} Ghost not found");
     }
 }

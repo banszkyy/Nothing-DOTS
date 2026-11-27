@@ -183,7 +183,7 @@ partial struct VirtualPlayerSystemServer : ISystem
                     continue;
                 }
 
-                if (!processor.ValueRO.Source.Code.IsCreated || processor.ValueRO.Signal != LanguageCore.Runtime.Signal.None) continue;
+                if (!processor.ValueRO.Source.Code.IsCreated || processor.ValueRO.Signal != Vibrissa.Runtime.Bytecode.Signal.None) continue;
 
                 ReadOnlySpan<byte> stdoutRaw;
                 unsafe { stdoutRaw = new ReadOnlySpan<byte>(processor.ValueRO.StdOutBuffer.GetUnsafePtr(), processor.ValueRO.StdOutBuffer.Length); }

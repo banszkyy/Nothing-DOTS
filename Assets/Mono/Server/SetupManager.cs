@@ -356,33 +356,33 @@ public class SetupManager : Singleton<SetupManager>
 
             foreach (SpreadUnitSetup spreadUnitSetup in RandomUnits)
             {
-                if (!spreadUnitSetup.RandomPosition || Deterministic)
+                if (!spreadUnitSetup.Enabled) continue;
+                if (spreadUnitSetup.RandomPosition && !Deterministic) continue;
+
+                int i = 0;
+                GameObject root = spreadUnitSetup.Prefab;
+
+                List<MeshFilter> meshes = root == null ? new() : root.GetAllComponents<MeshFilter>();
+                if (meshes.Count == 0)
                 {
-                    int i = 0;
-                    GameObject root = spreadUnitSetup.Prefab;
-
-                    List<MeshFilter> meshes = root == null ? new() : root.GetAllComponents<MeshFilter>();
-                    if (meshes.Count == 0)
+                    foreach ((Vector2 position, _) in GetPositions(spreadUnitSetup, random))
                     {
-                        foreach ((Vector2 position, _) in GetPositions(spreadUnitSetup, random))
-                        {
-                            if (i++ > 100) break;
-                            Gizmos.DrawSphere(new Vector3(position.x, PositionY, position.y), UnitRadius);
-                        }
+                        if (i++ > 100) break;
+                        Gizmos.DrawSphere(new Vector3(position.x, PositionY, position.y), UnitRadius);
                     }
-                    else
+                }
+                else
+                {
+                    foreach ((Vector2 position, float rotation) in GetPositions(spreadUnitSetup, random))
                     {
-                        foreach ((Vector2 position, float rotation) in GetPositions(spreadUnitSetup, random))
-                        {
-                            if (i++ > 100) break;
-                            Vector3 p = new(position.x, PositionY, position.y);
-                            Quaternion r = Quaternion.Euler(0f, rotation * Mathf.Rad2Deg, 0f);
+                        if (i++ > 100) break;
+                        Vector3 p = new(position.x, PositionY, position.y);
+                        Quaternion r = Quaternion.Euler(0f, rotation * Mathf.Rad2Deg, 0f);
 
-                            foreach (MeshFilter item in meshes)
-                            {
-                                item.transform.GetPositionAndRotation(out Vector3 lp, out Quaternion lr);
-                                Gizmos.DrawWireMesh(item.sharedMesh, p + (r * lp), r * lr, item.transform.lossyScale);
-                            }
+                        foreach (MeshFilter item in meshes)
+                        {
+                            item.transform.GetPositionAndRotation(out Vector3 lp, out Quaternion lr);
+                            Gizmos.DrawWireMesh(item.sharedMesh, p + (r * lp), r * lr, item.transform.lossyScale);
                         }
                     }
                 }
@@ -440,6 +440,8 @@ public class SetupManager : Singleton<SetupManager>
                 foreach (SpreadUnitSetup spreadUnitSetup in t.RandomUnits)
                 {
                     if (spreadUnitSetup.Density > 0f) continue;
+                    if (!spreadUnitSetup.Enabled) continue;
+
                     Vector3 start = UnityEditor.Handles.PositionHandle(
                         new Vector3(spreadUnitSetup.Start.x, PositionY, spreadUnitSetup.Start.y),
                         quaternion.identity

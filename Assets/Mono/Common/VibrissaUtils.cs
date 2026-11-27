@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
-using LanguageCore.Runtime;
 using UnityEngine;
+using Vibrissa.Runtime.Bytecode;
 
 class VibrissaUtils : MonoBehaviour
 {

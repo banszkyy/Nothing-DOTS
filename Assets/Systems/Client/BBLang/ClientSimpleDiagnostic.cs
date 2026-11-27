@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Immutable;
-using LanguageCore;
+using Vibrissa;
 
 public class ClientSimpleDiagnostic : DiagnosticAt
 {

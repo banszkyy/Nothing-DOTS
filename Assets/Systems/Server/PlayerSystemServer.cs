@@ -14,6 +14,7 @@ public partial struct PlayerSystemServer : ISystem
 {
     int TeamCounter;
     public Guid ServerGuid;
+    const int StartkitResource = 100; // FIXME
 
     [BurstCompile]
     void ISystem.OnCreate(ref SystemState state)
@@ -291,6 +292,11 @@ public partial struct PlayerSystemServer : ISystem
                             }
                         }
 
+                        NetcodeUtils.CreateRPC(commandBuffer, state.WorldUnmanaged, new StartkitCreatedNotificationRpc()
+                        {
+                            Position = spawns[i].Position
+                        }, playerR.ValueRO.Connection);
+
                         goto spawned;
                     }
 
@@ -298,7 +304,7 @@ public partial struct PlayerSystemServer : ISystem
 
                 spawned:
                     player.ValueRW.IsStartkitSpawned = true;
-                    player.ValueRW.Resources = 30;
+                    player.ValueRW.Resources = StartkitResource;
                 }
 
                 if (player.ValueRO.IsAdmin)
@@ -371,7 +377,7 @@ public partial struct PlayerSystemServer : ISystem
 
             spawned:
                 player.ValueRW.IsStartkitSpawned = true;
-                player.ValueRW.Resources = 30;
+                player.ValueRW.Resources = StartkitResource;
             }
         }
 

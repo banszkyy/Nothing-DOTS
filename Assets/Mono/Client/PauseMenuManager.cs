@@ -63,7 +63,7 @@ public class PauseMenuManager : Singleton<PauseMenuManager>, IUISetup, IUICleanu
     {
         if ((ConnectionManager.ServerWorld ?? ConnectionManager.LocalWorld) is null)
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Cannot save on client side");
+            Debug.LogError($"{DebugEx.ClientPrefix} Cannot save on client side");
         }
         else
         {

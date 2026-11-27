@@ -7,13 +7,14 @@
 using System;
 using System.Runtime.CompilerServices;
 using AOT;
-using LanguageCore.Runtime;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
 using Unity.Profiling;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
 using FunctionScope = ProcessorSystemServer.FunctionScope;
 
 [BurstCompile]

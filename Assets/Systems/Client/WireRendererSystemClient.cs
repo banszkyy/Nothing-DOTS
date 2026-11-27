@@ -98,7 +98,7 @@ public partial class WireRendererSystemClient : SystemBase
         public override int GetHashCode() => HashCode.Combine(EntityA, EntityB);
     }
 
-    [NotNull] WiresSettings? Settings = null;
+    WiresSettings Settings;
     readonly Dictionary<WireId, LineRenderer> Lines = new();
     readonly Dictionary<WireId, LineRenderer> PlaceholderLines = new();
     [NotNull] ObjectPool<LineRenderer>? LinesPool = null;
@@ -189,7 +189,7 @@ public partial class WireRendererSystemClient : SystemBase
 
     protected override void OnUpdate()
     {
-        Settings = SystemAPI.ManagedAPI.GetSingleton<WiresSettings>();
+        Settings = SystemAPI.GetSingleton<WiresSettings>();
 
         foreach (KeyValuePair<WireId, LineRenderer> line in Lines)
         {

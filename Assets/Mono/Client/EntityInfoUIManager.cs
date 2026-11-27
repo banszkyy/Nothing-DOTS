@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using Unity.Mathematics;
-using Unity.Serialization;
 using UnityEngine;
 
 public class EntityInfoUIManager : Singleton<EntityInfoUIManager>
 {
     [SerializeField] float StartFadeDistance = default;
     [SerializeField] float DisappearDistance = default;
+    [SerializeField] float SelectionIndicatorPadding = 0f;
 
-    [DontSerialize, HideInInspector] public List<EntityInfoUI> UIs = new();
+    internal List<EntityInfoUI> UIs = new();
 
     void OnValidate()
     {
@@ -18,8 +18,6 @@ public class EntityInfoUIManager : Singleton<EntityInfoUIManager>
 
     void LateUpdate()
     {
-        Span<Vector3> worldCorners = stackalloc Vector3[8];
-
         foreach (EntityInfoUI item in UIs)
         {
             Vector3 screenPoint = MainCamera.Camera.WorldToScreenPoint(item.Position);
@@ -69,10 +67,12 @@ public class EntityInfoUIManager : Singleton<EntityInfoUIManager>
 
             item.CanvasGroup.alpha = math.clamp(1f - ((screenPoint.z - StartFadeDistance) / (DisappearDistance - StartFadeDistance)), 0f, 1f);
 
-            void ResizeSelectionIndicator(RectTransform rectTransform, Span<Vector3> worldCorners)
+            void ResizeSelectionIndicator(RectTransform rectTransform)
             {
                 Vector3 c = item.Bounds.center;
                 Vector3 e = item.Bounds.extents;
+
+                Span<Vector3> worldCorners = stackalloc Vector3[8];
 
                 worldCorners[0] = MainCamera.Camera.WorldToScreenPoint(item.Position + math.rotate(item.Rotation, c + new Vector3(+e.x, +e.y, +e.z)));
                 worldCorners[1] = MainCamera.Camera.WorldToScreenPoint(item.Position + math.rotate(item.Rotation, c + new Vector3(+e.x, +e.y, -e.z)));
@@ -93,21 +93,19 @@ public class EntityInfoUIManager : Singleton<EntityInfoUIManager>
                     max.y = math.max(max.y, worldCorners[i].y);
                 }
 
-                Vector2 a = min;
-                Vector2 b = max;
-                Vector2 center = (b + a) * 0.5f;
-                rectTransform.sizeDelta = b - a;
+                Vector2 center = (max + min) * 0.5f;
+                rectTransform.sizeDelta = max - min + new Vector2(SelectionIndicatorPadding, SelectionIndicatorPadding);
                 rectTransform.anchoredPosition = center - (Vector2)screenPoint;
             }
 
             if (item.SelectionStatusIndicator.enabled = item.SelectionStatus == SelectionStatus.Selected)
             {
-                ResizeSelectionIndicator(item.SelectionStatusIndicator.rectTransform, worldCorners);
+                ResizeSelectionIndicator(item.SelectionStatusIndicator.rectTransform);
             }
 
             if (item.CandidateStatusIndicator.enabled = item.SelectionStatus == SelectionStatus.Candidate)
             {
-                ResizeSelectionIndicator(item.CandidateStatusIndicator.rectTransform, worldCorners);
+                ResizeSelectionIndicator(item.CandidateStatusIndicator.rectTransform);
             }
 
             // item.Label.text = item.Team.ToString();

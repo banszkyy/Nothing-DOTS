@@ -22,7 +22,7 @@ partial struct DebugLinesSystemClient : ISystem
     {
         if (!Batches.IsCreated)
         {
-            DebugLinesSettings settings = SystemAPI.ManagedAPI.GetSingleton<DebugLinesSettings>();
+            DebugLinesSettings settings = SystemAPI.GetSingleton<DebugLinesSettings>();
             Batches = CreateBatches(state.EntityManager, settings);
         }
 
@@ -81,7 +81,7 @@ partial struct DebugLinesSystemClient : ISystem
         batches.Dispose();
     }
 
-    NativeArray<Entity>.ReadOnly CreateBatches(EntityManager entityManager, DebugLinesSettings settings)
+    static NativeArray<Entity>.ReadOnly CreateBatches(EntityManager entityManager, DebugLinesSettings settings)
     {
         NativeArray<Entity> _batches = new(settings.Materials.Length, Allocator.Persistent);
         for (int i = 0; i < settings.Materials.Length; i++)

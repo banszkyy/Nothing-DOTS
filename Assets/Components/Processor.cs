@@ -1,11 +1,11 @@
 using System;
-using LanguageCore.Runtime;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
 using Unity.Rendering;
+using Vibrissa.Runtime.Bytecode;
 
 [MaterialProperty("_LedBlink")] public struct LedBlinkProp : IComponentData { public float4 Value; }
 [MaterialProperty("_LedStatus")] public struct LedStatusProp : IComponentData { public float4 Value; }
@@ -118,6 +118,7 @@ struct UnitAttributesPack
 [ChunkSerializable]
 struct ProcessorSource : IEquatable<ProcessorSource>
 {
+    public bool IsError;
     public UnsafeList<Instruction>.ReadOnly Code;
     public UnsafeList<UnitCommandDefinition>.ReadOnly UnitCommandDefinitions;
     public UnsafeList<ExternalFunctionScopedSync> GeneratedFunctions;

@@ -107,7 +107,7 @@ public partial struct RadarSweepSystem : ISystem
                 if (processors.TryGetComponent(target, out Processor processor) && processor.Source.Code.IsCreated)
                 {
                     float powerMultiplier;
-                    if (processor.Signal != LanguageCore.Runtime.Signal.None || processor.IsKeyRequested)
+                    if (processor.Signal != Vibrissa.Runtime.Bytecode.Signal.None || processor.IsKeyRequested)
                     {
                         powerMultiplier = 0.05f;
                     }

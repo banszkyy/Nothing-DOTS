@@ -61,7 +61,7 @@ public partial struct BuildingSystemServer : ISystem
 
             if (requestPlayer == Entity.Null)
             {
-                Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Failed to place building: requested by `{{0}}` but doesn't have a team", networkId));
+                Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Failed to place building: requested by `{{0}}` but doesn't have a team", networkId));
                 continue;
             }
 
@@ -103,7 +103,7 @@ public partial struct BuildingSystemServer : ISystem
 
             if (requestPlayer == Entity.Null)
             {
-                Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Failed to destroy building: requested by `{{0}}` but doesn't have a team", networkId));
+                Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Failed to destroy building: requested by `{{0}}` but doesn't have a team", networkId));
                 continue;
             }
 
@@ -152,7 +152,7 @@ public partial struct BuildingSystemServer : ISystem
 
             if (requestPlayer == Entity.Null)
             {
-                Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Failed to place wire: requested by `{{0}}` but doesn't have a team", networkId));
+                Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Failed to place wire: requested by `{{0}}` but doesn't have a team", networkId));
                 continue;
             }
 
@@ -382,7 +382,7 @@ public partial struct BuildingSystemServer : ISystem
 
             if (requestPlayer == Entity.Null)
             {
-                Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Player with network id `{{0}}` doesn't have a team", networkId));
+                Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Player with network id `{{0}}` doesn't have a team", networkId));
                 continue;
             }
 
@@ -431,7 +431,7 @@ public partial struct BuildingSystemServer : ISystem
 
         if (building.Prefab == Entity.Null)
         {
-            Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Building \"{{0}}\" not found in the database", buildingName));
+            Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Building \"{{0}}\" not found in the database", buildingName));
             return false;
         }
 

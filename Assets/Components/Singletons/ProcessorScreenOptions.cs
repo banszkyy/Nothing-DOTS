@@ -1,7 +1,7 @@
 using Unity.Entities;
 using UnityEngine;
 
-class ProcessorScreenOptions : IComponentData
+struct ProcessorScreenOptions : IComponentData
 {
-    public required GameObject ScreenPrefab;
+    public required UnityObjectRef<GameObject> ScreenPrefab;
 }

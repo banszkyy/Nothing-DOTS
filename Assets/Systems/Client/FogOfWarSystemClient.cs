@@ -11,7 +11,7 @@ using UnityEngine;
 [WorldSystemFilter(WorldSystemFilterFlags.ClientSimulation)]
 public partial class FogOfWarSystemClient : SystemBase
 {
-    [NotNull] FogOfWarSettings? _settings = default;
+    FogOfWarSettings _settings;
     [NotNull] Shadowcaster? _shadowcaster = default;
     GameObject? _fogPlane;
     float _fogRefreshRateTimer;
@@ -26,7 +26,7 @@ public partial class FogOfWarSystemClient : SystemBase
 
     protected override void OnStartRunning()
     {
-        _settings = SystemAPI.ManagedAPI.GetSingleton<FogOfWarSettings>();
+        _settings = SystemAPI.GetSingleton<FogOfWarSettings>();
         _levelData = new TileState[_settings.LevelDimensionX * _settings.LevelDimensionY];
         _shadowcaster = new Shadowcaster(_settings, _levelData);
         //var map = QuadrantSystem.GetMap(World.Unmanaged);
@@ -135,7 +135,7 @@ public partial class FogOfWarSystemClient : SystemBase
 
         _fogPlane.GetComponent<MeshRenderer>().material = new Material(_settings.FogPlaneMaterial);
         _fogPlane.GetComponent<MeshRenderer>().material.SetTexture("_MainTex", _fogPlaneTextureLerpBuffer);
-        GameObject.Destroy(_fogPlane.GetComponent<MeshCollider>());
+        UnityEngine.Object.Destroy(_fogPlane.GetComponent<MeshCollider>());
     }
 
     void UpdateFogPlaneTextureBuffer()

@@ -205,7 +205,7 @@ partial class FileChunkManagerSystem : SystemBase
                 }
                 case FileResponseStatus.ErrorInvalidTransaction:
                 {
-                    Debug.LogWarning($"{DebugEx.Prefix(World.Unmanaged)} [{nameof(FileChunkManagerSystem)}] Failed to receive remote file \"{request.File.ToUri()}\": invalid transaction");
+                    Debug.LogError($"{DebugEx.Prefix(World.Unmanaged)} [{nameof(FileChunkManagerSystem)}] Failed to receive remote file \"{request.File.ToUri()}\": invalid transaction");
 
                     RemoteFiles.Remove(request.File);
                     shouldDelete = true;
@@ -463,7 +463,7 @@ partial class FileChunkManagerSystem : SystemBase
         }
         else
         {
-            Debug.LogWarning($"{DebugEx.AnyPrefix} [{nameof(FileChunkManagerSystem)}] Local file \"{fileName}\" does not exists");
+            Debug.Log($"{DebugEx.AnyPrefix} [{nameof(FileChunkManagerSystem)}] Local file \"{fileName}\" does not exists");
             return null;
         }
     }

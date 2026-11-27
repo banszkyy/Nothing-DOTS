@@ -1,8 +1,27 @@
 using "api";
 
+//float3 _lastPos;
+//float _lastPosT = 0f;
+
 export void stop_moving()
 {
+    //float vel = 0f;
+    //if (_lastPosT != 0f) {
+    //    float now = time();
+    //    float d = now - _lastPosT;
+    //    if (d > 0.001f) {
+    //        float3 vel2 = _lastPos - GPS.position;
+    //        vel = length(vel2);
+    //        if (dot(vel2, GPS.forward) < 0f) {
+    //            vel *= -1f;
+    //        }
+    //    }
+    //}
+    //_lastPos = GPS.position;
+    //_lastPosT = time();
+
     Vehicle.steer = (i8)0;
+    //Vehicle.forward = (i8)clamp((int)(vel * 50f), -128, 127);
     Vehicle.forward = (i8)0;
 }
 
@@ -26,9 +45,16 @@ export bool move_to(float targetX, float targetZ)
     {
         Vehicle.steer = (i8)0;
         Vehicle.forward = (i8)0;
-        return false;
+        return true;
     }
-    else if (t4 > 0.1f)
+
+    bool reverse = false;
+    if (t2 < -0.9f && d < 10f) {
+        t4 = -atan2(t1, -t2);
+        reverse = true;
+    }
+
+    if (t4 > 0.1f)
     {
         Vehicle.steer = (i8)-128;
     }
@@ -47,9 +73,10 @@ export bool move_to(float targetX, float targetZ)
     else
     {
         Vehicle.steer = (i8)0;
-        d += 10f;
+        d = (d + 10f);
         if (d > 127f) { d = 127f; }
+        if (reverse) d *= -1f;
         Vehicle.forward = (i8)(int)d;
     }
-    return true;
+    return false;
 }

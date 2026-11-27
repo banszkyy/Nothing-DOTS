@@ -353,7 +353,7 @@ public static partial class DebugEx
 #endif
     }
 
-    [Conditional("UNITY_EDITOR"), Conditional("DEBUG")]
+    [Conditional("UNITY_ASSERTIONS")]
     public static void Assert([DoesNotReturnIf(false)] bool condition)
     {
         if (!condition) throw new Exception($"Assertion condition is false");

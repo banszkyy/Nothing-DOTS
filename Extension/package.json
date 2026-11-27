@@ -39,22 +39,54 @@
         "views": {
             "explorer": [
                 {
-                    "id": "gameUnits",
-                    "name": "Game Units",
+                    "id": "sources",
+                    "name": "Sources",
                     "type": "tree",
-                    "when": "isWorkspaceTrusted"
+                    "when": "isWorkspaceTrusted",
+                    "icon": "$(files)"
                 }
             ]
         },
+        "viewsWelcome": [
+            {
+                "view": "sources",
+                "contents": "[Connect](command:nothingame.authenticate)"
+            }
+        ],
         "menus": {
             "view/title": [
                 {
-                    "command": "nothingame.units.refresh",
-                    "when": "view == gameUnits",
+                    "command": "nothingame.sources.refresh",
+                    "when": "view == sources",
                     "group": "navigation"
                 }
             ],
             "view/item/context": [
+                {
+                    "command": "nothingame.source.compile",
+                    "when": "viewItem == nothingame.source",
+                    "group": "inline"
+                },
+                {
+                    "command": "nothingame.source.hotreload",
+                    "when": "viewItem == nothingame.source",
+                    "group": "inline"
+                },
+                {
+                    "command": "nothingame.unit.halt",
+                    "when": "viewItem == nothingame.entity.running || viewItem == nothingame.entity.crashed || viewItem == nothingame.entity.debugged",
+                    "group": "inline"
+                },
+                {
+                    "command": "nothingame.unit.resume",
+                    "when": "viewItem == nothingame.entity.halted || viewItem == nothingame.entity.crashed || viewItem == nothingame.entity.debugged",
+                    "group": "inline"
+                },
+                {
+                    "command": "nothingame.unit.reset",
+                    "when": "viewItem == nothingame.entity.running || viewItem == nothingame.entity.halted || viewItem == nothingame.entity.crashed || viewItem == nothingame.entity.debugged",
+                    "group": "inline"
+                },
                 {
                     "command": "nothingame.debug.attach",
                     "when": "viewItem == nothingame.entity.running || viewItem == nothingame.entity.halted || viewItem == nothingame.entity.crashed",
@@ -86,21 +118,28 @@
         },
         "commands": [
             {
-                "command": "nothingame.units.refresh",
+                "command": "nothingame.sources.refresh",
                 "category": "Nothingame",
                 "icon": "$(refresh)",
-                "title": "Refresh Units"
-            },
-            {
-                "command": "nothingame.authenticate.internal",
-                "category": "Nothingame",
-                "title": "Authenticate with token (internal)"
+                "title": "Refresh Sources"
             },
             {
                 "command": "nothingame.authenticate",
                 "category": "Nothingame",
                 "icon": "$(key)",
                 "title": "Authenticate with token"
+            },
+            {
+                "command": "nothingame.source.compile",
+                "category": "Nothingame",
+                "icon": "$(save)",
+                "title": "Compile Source"
+            },
+            {
+                "command": "nothingame.source.hotreload",
+                "category": "Nothingame",
+                "icon": "$(flame)",
+                "title": "Hot-Reload Source"
             },
             {
                 "command": "nothingame.debug.attach",
@@ -113,6 +152,24 @@
                 "category": "Nothingame",
                 "title": "Stop Debugging Unit",
                 "icon": "$(debug-disconnect)"
+            },
+            {
+                "command": "nothingame.unit.halt",
+                "category": "Nothingame",
+                "title": "Halt Unit",
+                "icon": "$(debug-pause)"
+            },
+            {
+                "command": "nothingame.unit.resume",
+                "category": "Nothingame",
+                "title": "Resume Unit",
+                "icon": "$(debug-continue)"
+            },
+            {
+                "command": "nothingame.unit.reset",
+                "category": "Nothingame",
+                "title": "Reset Unit",
+                "icon": "$(debug-restart)"
             },
             {
                 "command": "nothingame.profiling.start",

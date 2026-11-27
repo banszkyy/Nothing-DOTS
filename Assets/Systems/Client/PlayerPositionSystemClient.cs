@@ -20,13 +20,16 @@ public partial struct PlayerPositionSystemClient : ISystem
     void ISystem.OnUpdate(ref SystemState state)
     {
         if (CurrentPosition.Equals(SyncedPosition)) return;
-        SyncedPosition = CurrentPosition;
 
-        EntityCommandBuffer commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
-        NetcodeUtils.CreateRPC(commandBuffer, state.WorldUnmanaged, new PlayerPositionSyncRpc()
+        if (state.WorldUnmanaged.GetSystem<PlayerSystemClient>().TryGetLocalPlayer(out RealPlayer e) && e.ConnectionState == PlayerConnectionState.Connected)
         {
-            Position = CurrentPosition,
-        });
+            EntityCommandBuffer commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
+            NetcodeUtils.CreateRPC(commandBuffer, state.WorldUnmanaged, new PlayerPositionSyncRpc()
+            {
+                Position = CurrentPosition,
+            });
+            SyncedPosition = CurrentPosition;
+        }
     }
 
     public static ref PlayerPositionSystemClient GetInstance(in WorldUnmanaged world) => ref world.GetSystem<PlayerPositionSystemClient>();

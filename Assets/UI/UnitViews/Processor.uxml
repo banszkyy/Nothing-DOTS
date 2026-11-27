@@ -24,8 +24,10 @@
             <ui:Button text="\uf2fc" name="button-lock" parse-escape-sequences="true" tooltip="Lock Source Version" style="margin-top: 2px; margin-right: 2px; margin-bottom: 2px; margin-left: 2px; padding-right: 2px; padding-left: 2px; width: 16px; height: 16px; font-size: 10px;"/>
         </ui:VisualElement>
         <ui:VisualElement name="panel-heap" style="height: 14px; flex-direction: row; flex-shrink: 0;">
-            <ui:VisualElement name="heap-objects-container" style="flex-grow: 1; flex-direction: row;">
-                <ui:VisualElement class="heap-block heap-block-used" style="flex-grow: 1;"/>
+            <ui:VisualElement name="heap-objects-container" tooltip="Memory Usage" style="flex-grow: 1; flex-direction: row;">
+                <ui:VisualElement class="heap-block heap-block-used" style="flex-grow: 1;">
+                    <ui:Label text="Label" style="-unity-text-align: upper-center;"/>
+                </ui:VisualElement>
                 <ui:VisualElement class="heap-block heap-block-free" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:Button text="\udb81\udc50" name="button-analyze-heap" parse-escape-sequences="true" tooltip="Refresh Memory" style="margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-right: 2px; padding-left: 2px; width: 12px; height: 12px; font-size: 9px; display: flex; align-self: center; -unity-font-style: normal;"/>

@@ -46,7 +46,7 @@ class FogOfWarSettingsAuthoring : MonoBehaviour
         public override void Bake(FogOfWarSettingsAuthoring authoring)
         {
             Entity entity = GetEntity(TransformUsageFlags.Dynamic);
-            AddComponentObject<FogOfWarSettings>(entity, new()
+            AddComponent<FogOfWarSettings>(entity, new()
             {
                 LevelMidPoint = authoring.levelMidPoint,
 

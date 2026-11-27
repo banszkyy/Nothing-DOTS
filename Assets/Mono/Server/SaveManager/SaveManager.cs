@@ -361,8 +361,8 @@ static class SaveManager
                 (writer, v) =>
                 {
                     writer.Write(v.Current.Name);
-                    writer.Write(v.CurrentProgress);
-                    writer.Write(v.TotalProgress);
+                    writer.Write(v.TakenResources);
+                    writer.Write(v.TakenResourcesPortion);
                 },
                 (reader) =>
                 {
@@ -378,10 +378,11 @@ static class SaveManager
                         {
                             Name = units[i].Name,
                             Prefab = units[i].Prefab,
-                            ProductionTime = units[i].ProductionTime,
+                            RateMultiplier = units[i].RateMultiplier,
+                            RequiredResources = units[i].RequiredResources,
                         },
-                        CurrentProgress = reader.ReadFloat(),
-                        TotalProgress = reader.ReadFloat(),
+                        TakenResources = reader.ReadUint(),
+                        TakenResourcesPortion = reader.ReadFloat(),
                     };
                 }
             ),
@@ -471,9 +472,9 @@ static class SaveManager
                 {
                     v.SourceFile.Name = reader.ReadFixedString128();
                     v.SourceFile.Source.ConnectionId.Value = reader.ReadInt();
-                    v.Registers = reader.ReadUnsafe<LanguageCore.Runtime.Registers>();
+                    v.Registers = reader.ReadUnsafe<Vibrissa.Runtime.Bytecode.Registers>();
                     v.Crash = reader.ReadInt();
-                    v.Signal = (LanguageCore.Runtime.Signal)reader.ReadByte();
+                    v.Signal = (Vibrissa.Runtime.Bytecode.Signal)reader.ReadByte();
                     v.SignalNotified = reader.ReadBool();
                     v.CommandQueue = reader.ReadFixedList128<UnitCommandRequest>(reader =>
                     {
@@ -511,12 +512,13 @@ static class SaveManager
                 {
                     FixedString32Bytes name = reader.ReadFixedString32();
                     int i = units.IndexOf(v => v.Name == name);
-                    if (i == -1) Debug.LogWarning($"Unit `{name}` not found");
+                    if (i == -1) Debug.LogError($"Unit `{name}` not found");
                     return i == -1 ? default : new BufferedProducingUnit()
                     {
                         Name = name,
-                        ProductionTime = units[i].ProductionTime,
-                        Prefab = units[i].Prefab
+                        RateMultiplier = units[i].RateMultiplier,
+                        RequiredResources = units[i].RequiredResources,
+                        Prefab = units[i].Prefab,
                     };
                 }
             ),
@@ -1007,12 +1009,12 @@ static class SaveManager
                 default,
                 default,
                 default,
-                new LanguageCore.DiagnosticsCollection()
+                new Vibrissa.DiagnosticsCollection()
             );
 
             if (ok)
             {
-                v.Code = reader.ReadNativeArray<LanguageCore.Runtime.Instruction>(Allocator.Persistent);
+                v.Code = reader.ReadNativeArray<Vibrissa.Runtime.Bytecode.Instruction>(Allocator.Persistent);
                 v.CompiledVersion = reader.ReadLong();
                 v.HotReloadVersion = reader.ReadLong();
                 v.IsSuccess = reader.ReadBool();

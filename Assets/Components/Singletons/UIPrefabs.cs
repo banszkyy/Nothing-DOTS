@@ -1,8 +1,7 @@
-using System.Diagnostics.CodeAnalysis;
 using Unity.Entities;
 using UnityEngine;
 
-public class UIPrefabs : IComponentData
+public struct UIPrefabs : IComponentData
 {
-    [NotNull] public GameObject? EntityInfo = default;
+    public UnityObjectRef<GameObject> EntityInfo;
 }

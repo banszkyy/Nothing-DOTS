@@ -11,6 +11,7 @@ using StreamJsonRpc;
 using Microsoft.VisualStudio.Threading;
 using Unity.Entities;
 using Unity.Collections;
+using Vibrissa.Runtime.Bytecode;
 
 class ExtServer : Singleton<ExtServer>
 {
@@ -148,7 +149,7 @@ class ExtServer : Singleton<ExtServer>
             newClient.Token = token;
             return true;
         });
-        rpc.AddLocalRpcMethod("units", (string token) => MainThreadManager.Instance.ScheduleAsync(() =>
+        rpc.AddLocalRpcMethod("units", (string token, string? sourceUri) => MainThreadManager.Instance.ScheduleAsync(() =>
         {
             List<object> res = new();
 
@@ -178,21 +179,152 @@ class ExtServer : Singleton<ExtServer>
                 GhostInstance ghost = e.GetComponentData<GhostInstance>(entity);
                 Processor processor = e.GetComponentData<Processor>(entity);
 
+                if (sourceUri != null && (sourceUri.Length == 0 ? processor.SourceFile != default : !processor.SourceFile.Name.ToString().Equals(sourceUri))) continue;
+
                 res.Add(new
                 {
                     name = ProcessorDebugSystemServer.GetEntityName(e, entity, ghost),
                     id = $"{ghost.ghostId}:{ghost.spawnTick}",
                     signal = processor.Source.Code.IsCreated ? processor.Signal switch
                     {
-                        LanguageCore.Runtime.Signal.Halt => "halted",
-                        LanguageCore.Runtime.Signal.None => processor.DebugContext.IsBeingDebugged ? "debugged" : "running",
+                        Signal.Halt => "halted",
+                        Signal.None => processor.DebugContext.IsBeingDebugged ? "debugged" : "running",
                         _ => "crashed",
                     } : "off",
                     source = processor.SourceFile == default ? null : processor.SourceFile.ToUri().ToString(),
+                    versionLocked = processor.IsVersionLocked,
                 });
             }
 
             return res;
+        }));
+        rpc.AddLocalRpcMethod("sources", (string token) => MainThreadManager.Instance.ScheduleAsync(() =>
+        {
+            List<object> res = new();
+
+            EntityManager e = ConnectionManager.ServerOrDefaultWorld.EntityManager;
+
+            using EntityQuery playersQ = e.CreateEntityQuery(typeof(Player), typeof(RealPlayer));
+            using NativeArray<Entity> players = playersQ.ToEntityArray(Allocator.Temp);
+
+            int connectionId = -1;
+            foreach (Entity playerE in players)
+            {
+                Player player = e.GetComponentData<Player>(playerE);
+                if (!string.Equals(player.Guid.ToString(), token, StringComparison.InvariantCultureIgnoreCase)) continue;
+                connectionId = e.GetComponentData<RealPlayer>(playerE).ConnectionId;
+                break;
+            }
+
+            foreach (CompiledSourceServer source in ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values)
+            {
+                if (source.SourceFile.Source.ConnectionId.Value != connectionId) continue;
+                res.Add(new
+                {
+                    version = source.CompiledVersion,
+                    success = source.IsSuccess || source.CompiledVersion == 0,
+                    uri = source.SourceFile.Name.ToString(),
+                });
+            }
+
+            return res;
+        }));
+        rpc.AddLocalRpcMethod("compile", (string token, string uri, bool hotReload) => MainThreadManager.Instance.ScheduleAsync(() =>
+        {
+            EntityManager e = ConnectionManager.ServerOrDefaultWorld.EntityManager;
+
+            using EntityQuery playersQ = e.CreateEntityQuery(typeof(Player), typeof(RealPlayer));
+            using NativeArray<Entity> players = playersQ.ToEntityArray(Allocator.Temp);
+
+            int connectionId = -1;
+            foreach (Entity playerE in players)
+            {
+                Player player = e.GetComponentData<Player>(playerE);
+                if (!string.Equals(player.Guid.ToString(), token, StringComparison.InvariantCultureIgnoreCase)) continue;
+                connectionId = e.GetComponentData<RealPlayer>(playerE).ConnectionId;
+                break;
+            }
+
+            foreach (CompiledSourceServer source in ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values)
+            {
+                if (source.SourceFile.Source.ConnectionId.Value != connectionId) continue;
+                if (source.SourceFile.Name.ToString() != uri) continue;
+
+                Debug.Log($"{DebugEx.ServerPrefix} Update source file `{source.SourceFile}` ({source.LatestVersion} -> {source.LatestVersion + 1})");
+                source.LatestVersion++;
+                if (hotReload)
+                {
+                    source.HotReloadVersion = source.LatestVersion;
+                }
+                return true;
+            }
+
+            return false;
+        }));
+        rpc.AddLocalRpcMethod("unit-action", (string token, string unitId, string action) => MainThreadManager.Instance.ScheduleAsync(() =>
+        {
+            if (!ExtensionHostUtils.TryParseGhost(unitId, out SpawnedGhost targetGhost)) return false;
+
+            EntityManager e = ConnectionManager.ServerOrDefaultWorld.EntityManager;
+
+            using EntityQuery playersQ = e.CreateEntityQuery(typeof(Player), typeof(RealPlayer));
+            using NativeArray<Entity> players = playersQ.ToEntityArray(Allocator.Temp);
+
+            int team = -1;
+            int connectionId = -1;
+            foreach (Entity playerE in players)
+            {
+                Player player = e.GetComponentData<Player>(playerE);
+                if (!string.Equals(player.Guid.ToString(), token, StringComparison.InvariantCultureIgnoreCase)) continue;
+                team = player.Team;
+                connectionId = e.GetComponentData<RealPlayer>(playerE).ConnectionId;
+                break;
+            }
+
+            if (team == -1) return false;
+
+            using EntityQuery unitsQ = e.CreateEntityQuery(typeof(UnitTeam), typeof(Processor), typeof(GhostInstance));
+            using NativeArray<Entity> entities = unitsQ.ToEntityArray(Allocator.Temp);
+
+            foreach (Entity entity in entities)
+            {
+                GhostInstance ghost = e.GetComponentData<GhostInstance>(entity);
+                if (!targetGhost.Equals(ghost)) continue;
+
+                ref Processor processor = ref e.GetComponentDataRW<Processor>(entity).ValueRW;
+
+                switch (action)
+                {
+                    case "halt":
+                    {
+                        if (processor.Signal != Signal.Halt)
+                        {
+                            processor.Signal = Signal.Halt;
+                            return true;
+                        }
+                        return false;
+                    }
+                    case "resume":
+                    {
+                        processor.Signal = Signal.None;
+                        processor.Crash = 0;
+                        if (processor.DebugContext.IsBeingDebugged)
+                        {
+                            processor.DebugContext.IsContinueUnhandled = true;
+                        }
+                        return true;
+                    }
+                    case "reset":
+                    {
+                        ProcessorSourceSystemServer.DisposeProcessorResources(e.WorldUnmanaged, entity);
+                        ProcessorSourceSystemServer.ResetProcessor(ref processor);
+                        return true;
+                    }
+                    default: return false;
+                }
+            }
+
+            return false;
         }));
 
         rpc.StartListening();

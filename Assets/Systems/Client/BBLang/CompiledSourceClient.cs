@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using LanguageCore;
-using LanguageCore.Runtime;
 using Unity.Collections;
+using Vibrissa;
+using Vibrissa.Runtime.Bytecode;
 
 public class CompiledSourceClient : ICompiledSource
 {

@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
-using LanguageCore;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
+using Vibrissa;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Compiler;
 using Unity.Collections;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
 public class CompiledSourceServer : ICompiledSource
 {

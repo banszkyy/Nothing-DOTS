@@ -27,7 +27,7 @@ public partial class DebugLabelSystemClient : SystemBase
             }
         }
 
-        if (!SystemAPI.ManagedAPI.TryGetSingleton(out WorldLabelSettings config)) return;
+        if (!SystemAPI.TryGetSingleton(out WorldLabelSettings config)) return;
 
         EntityCommandBuffer commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
 
@@ -38,7 +38,7 @@ public partial class DebugLabelSystemClient : SystemBase
             NetcodeEndPoint ep = new(request.ValueRO.SourceConnection == default ? default : SystemAPI.GetComponentRO<NetworkId>(request.ValueRO.SourceConnection).ValueRO, request.ValueRO.SourceConnection);
             commandBuffer.DestroyEntity(entity);
 
-            foreach (var (player, playerR, labels) in
+            foreach (var (_, playerR, labels) in
                 SystemAPI.Query<RefRO<Player>, RefRO<RealPlayer>, DynamicBuffer<BufferedWorldLabel>>())
             {
                 if (playerR.ValueRO.ConnectionId != ep.ConnectionId.Value) continue;
@@ -92,7 +92,7 @@ public partial class DebugLabelSystemClient : SystemBase
 
             for (int i = _instances.Count; i < labels.Length; i++)
             {
-                GameObject o = Object.Instantiate(config.Prefab, Vector3.zero, Quaternion.identity, _canvas);
+                GameObject o = Object.Instantiate(config.Prefab.Value, Vector3.zero, Quaternion.identity, _canvas);
                 _instances.Add(o.GetComponent<WorldLabel>());
             }
         }

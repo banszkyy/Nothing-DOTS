@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using LanguageCore;
 using Microsoft.VisualStudio.Shared.VSCodeDebugProtocol.Messages;
+using Vibrissa.Source;
 
 partial class DebugHost
 {

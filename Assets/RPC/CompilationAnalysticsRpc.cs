@@ -1,7 +1,7 @@
-using LanguageCore;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.NetCode;
+using Vibrissa;
 
 [BurstCompile]
 public struct CompilationAnalysticsRpc : IRpcCommand

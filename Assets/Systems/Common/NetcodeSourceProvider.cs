@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using LanguageCore;
 using Unity.Entities;
 using UnityEngine;
+using Vibrissa;
+using Vibrissa.Source;
 
 class NetcodeSourceProvider : ISourceProviderAsync, ISourceQueryProvider
 {

@@ -97,13 +97,13 @@ public partial struct FacilitySystemServer : ISystem
 
                 if (research.Name.IsEmpty)
                 {
-                    Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Research \"{{0}}\" not found in the database", command.ValueRO.ResearchName));
+                    Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Research \"{{0}}\" not found in the database", command.ValueRO.ResearchName));
                     break;
                 }
 
                 if (!canResearch)
                 {
-                    Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Research \"{{0}}\" cannot be started", command.ValueRO.ResearchName));
+                    Debug.Log(string.Format($"{DebugEx.ServerPrefix} Research \"{{0}}\" cannot be started", command.ValueRO.ResearchName));
                     break;
                 }
 

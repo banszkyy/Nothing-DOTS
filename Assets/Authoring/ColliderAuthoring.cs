@@ -23,7 +23,8 @@ public class ColliderAuthoring : MonoBehaviour
             {
                 foreach (MeshRenderer renderer in gameObject.GetComponents<MeshRenderer>())
                 {
-                    bounds.Encapsulate(new Bounds(root.InverseTransformPoint(renderer.bounds.center), renderer.bounds.extents));
+                    bounds.Encapsulate(root.InverseTransformPoint(renderer.bounds.min));
+                    bounds.Encapsulate(root.InverseTransformPoint(renderer.bounds.max));
                 }
                 foreach (Transform child in gameObject.transform)
                 {

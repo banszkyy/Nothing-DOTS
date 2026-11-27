@@ -73,6 +73,7 @@ public partial struct BuilderSystemServer : ISystem
                 if (player.IsValid)
                 {
                     RefRW<BuildingPlaceholder> building = SystemAPI.GetComponentRW<BuildingPlaceholder>(hit.Entity.Entity);
+
                     float resourcesPortionUsed = math.min(building.ValueRO.RequiredResources - (building.ValueRO.TakenResources + building.ValueRO.TakenResourcesPortion), Builder.BuildSpeed * building.ValueRO.RateMultiplier * SystemAPI.Time.DeltaTime);
                     resourcesPortionUsed = math.min(resourcesPortionUsed, player.ValueRO.Resources);
                     building.ValueRW.TakenResourcesPortion += resourcesPortionUsed;

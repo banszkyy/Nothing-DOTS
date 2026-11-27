@@ -12,7 +12,7 @@ public class WorldLabelSettingsAuthoring : MonoBehaviour
         public override void Bake(WorldLabelSettingsAuthoring authoring)
         {
             Entity entity = GetEntity(TransformUsageFlags.Dynamic);
-            AddComponentObject<WorldLabelSettings>(entity, new()
+            AddComponent<WorldLabelSettings>(entity, new()
             {
                 Prefab = authoring._prefab,
             });

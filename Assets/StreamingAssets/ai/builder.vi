@@ -79,7 +79,7 @@ while (1)
     if (currentDestination.x != 0f &&
         currentDestination.z != 0f)
     {
-        if (!move_to(currentDestination.x, currentDestination.z))
+        if (move_to(currentDestination.x, currentDestination.z))
         {
             currentDestination = new float3;
             print("ready\n");

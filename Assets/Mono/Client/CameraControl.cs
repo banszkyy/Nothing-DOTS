@@ -22,6 +22,7 @@ public class CameraControl : Singleton<CameraControl>
 
     [SerializeField] float KeyZoomSpeed = 0.06f;
     [SerializeField] float WheelZoomSpeed = 80f;
+    [SerializeField] float DragZoomSpeed = 5f;
     [SerializeField] float ZoomDampening = 7.5f;
     [SerializeField] float MinHeight = 1f;
     [SerializeField] float MaxHeight = 500f;
@@ -37,6 +38,11 @@ public class CameraControl : Singleton<CameraControl>
     [SerializeField] float EdgeTolerance = 0.05f;
     [SerializeField] bool UseScreenEdge = true;
 
+    const float DragThreshold = 2f;
+    const float TerrainAdjustmentSpeed = 5f;
+    const float MinAngleDeg = 5f;
+    const float MaxAngleDeg = 85f;
+
     public bool IsDragging
     {
         get
@@ -47,7 +53,7 @@ public class CameraControl : Singleton<CameraControl>
             if (UI.IsUIFocused) return false;
             return (
                 Mouse.current.position.ReadValue() - startDragScreen
-            ).SqrMagnitude() > 5f;
+            ).SqrMagnitude() > DragThreshold * DragThreshold;
         }
     }
 
@@ -61,7 +67,7 @@ public class CameraControl : Singleton<CameraControl>
             if (UI.IsUIFocused) return false;
             return (
                 Mouse.current.position.ReadValue() - startDragZoomScreen
-            ).SqrMagnitude() > 5f;
+            ).SqrMagnitude() > DragThreshold * DragThreshold;
         }
     }
 
@@ -74,6 +80,7 @@ public class CameraControl : Singleton<CameraControl>
     [SerializeField, ReadOnly] Vector3 startDragWorld;
     [SerializeField, ReadOnly] Vector2 startDragScreen;
     [SerializeField, ReadOnly] Vector2 startDragZoomScreen;
+    [SerializeField, ReadOnly] bool startkitHandled;
 
     protected override void Awake()
     {
@@ -114,6 +121,19 @@ public class CameraControl : Singleton<CameraControl>
         //    return;
         //}
 
+        if (!startkitHandled)
+        {
+            ref PlayerSystemClient playerPosSystem = ref ConnectionManager.ClientOrDefaultWorld.Unmanaged.GetSystem<PlayerSystemClient>();
+            if (playerPosSystem.StartkitPosition.HasValue)
+            {
+                lastPosition = transform.position = playerPosSystem.StartkitPosition.Value;
+                Speed = default;
+                velocity = default;
+                horizontalVelocity = default;
+                startkitHandled = true;
+            }
+        }
+
         MoveWithKeys();
         ZoomWithKeys();
         ZoomWithMouse();
@@ -127,7 +147,7 @@ public class CameraControl : Singleton<CameraControl>
 
         if (TerrainGenerator.Instance.TrySample(new float2(transform.position.x, transform.position.z), out float height))
         {
-            transform.position = new Vector3(transform.position.x, Mathf.Lerp(transform.position.y, height, 5f * Time.deltaTime), transform.position.z);
+            transform.position = new Vector3(transform.position.x, Mathf.Lerp(transform.position.y, height, TerrainAdjustmentSpeed * Time.deltaTime), transform.position.z);
         }
 
         if (TerrainGenerator.Instance.TrySample(new float2(CameraTransform.position.x, CameraTransform.position.z), out height))
@@ -138,7 +158,7 @@ public class CameraControl : Singleton<CameraControl>
             }
         }
 
-        if (ConnectionManager.ClientWorld != null && Time.timeSinceLevelLoad > 5f)
+        if (ConnectionManager.ClientWorld != null)
         {
             PlayerPositionSystemClient.GetInstance(ConnectionManager.ClientWorld.Unmanaged).CurrentPosition = CameraTransform.position;
         }
@@ -178,7 +198,7 @@ public class CameraControl : Singleton<CameraControl>
         float x = inputValue.ReadValue<Vector2>().x;
         float y = inputValue.ReadValue<Vector2>().y;
         transform.rotation = Quaternion.Euler(
-            math.clamp(y * MaxRotationSpeed + transform.rotation.eulerAngles.x, 5f, 85f),
+            math.clamp(y * MaxRotationSpeed + transform.rotation.eulerAngles.x, MinAngleDeg, MaxAngleDeg),
             x * MaxRotationSpeed + transform.rotation.eulerAngles.y,
             0f
         );
@@ -231,7 +251,7 @@ public class CameraControl : Singleton<CameraControl>
 
         startDragZoomScreen = mousePosition;
 
-        ZoomHeight *= Mathf.Pow(2, delta * 5f);
+        ZoomHeight *= Mathf.Pow(2, delta * DragZoomSpeed);
         ZoomHeight = math.clamp(ZoomHeight, MinHeight, MaxHeight);
     }
 

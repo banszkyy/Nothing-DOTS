@@ -4,17 +4,38 @@ import * as profiling from './profiling'
 import * as utils from './utils'
 import * as net from 'net'
 import * as rpc from 'vscode-jsonrpc/node'
+import * as path from 'path'
 import { connectAsync, connectManyAsync } from './tcp'
 import { DebugSessionHub } from './debugger-hub'
 
 export let log: vscode.LogOutputChannel
 export let token: string | null = null
+export let gameClientEnv: GameClientEnvironment | null = null
 
 export type GameUnit = {
     id: string,
     name: string,
     signal: string,
     source: string | null,
+    versionLocked: boolean,
+}
+
+export type CompiledSource = {
+    version: number,
+    success: boolean,
+    uri: string,
+}
+
+export type GameClientEnvironment = {
+    scriptsPath: string | null,
+}
+
+export type ClientAuthenticationResponse = {
+    success: true,
+    token: string,
+    env: GameClientEnvironment,
+} | {
+    success: false,
 }
 
 let serverConnection: net.Socket | null = null
@@ -31,6 +52,7 @@ export function activate(context: vscode.ExtensionContext) {
     connectionStatusItem.text = `$(remote) Disconnected`
     connectionStatusItem.command = `${utils.extensionId}.authenticate`
     connectionStatusItem.tooltip = 'Authenticate'
+    connectionStatusItem.backgroundColor = undefined
 
     const authenticateClient = async () => {
         const socket = await connectAsync('127.0.0.1', 8051)
@@ -45,13 +67,7 @@ export function activate(context: vscode.ExtensionContext) {
 
         try {
             log.debug(`[ExtClient] Authenticating ...`)
-            const authRes = await connection.sendRequest<any>('authenticate')
-            log.debug(JSON.stringify(authRes))
-            if (authRes.success) {
-                return String(authRes.token)
-            } else {
-                throw new Error(`Access denied`)
-            }
+            return await connection.sendRequest<ClientAuthenticationResponse>('authenticate')
         } finally {
             connection.end()
             connection.dispose()
@@ -66,13 +82,13 @@ export function activate(context: vscode.ExtensionContext) {
 
         log.info(`Connecting to server extension host ...`)
         let portTry = 8052
-        let tries = 10
-        const socket = await connectManyAsync('127.0.0.1', () => tries++ <= 0 ? undefined : portTry++)
+        let tries = 1
+        const socket = await connectManyAsync('127.0.0.1', () => tries-- <= 0 ? undefined : portTry++)
         context.subscriptions.push({ dispose() { socket.destroy() } })
 
         log.info(`Connected to server extension host ${socket.remoteAddress}:${socket.remotePort}`)
 
-        const connectionRpc = rpc.createMessageConnection(new rpc.StreamMessageReader(socket), new rpc.StreamMessageWriter(socket))
+        const connectionRpc = rpc.createMessageConnection(new rpc.StreamMessageReader(socket), new rpc.StreamMessageWriter(socket), undefined)
         context.subscriptions.push(connectionRpc)
         const newDebuggerHub = new DebugSessionHub(connectionRpc, 'nothingame')
         context.subscriptions.push(newDebuggerHub)
@@ -81,7 +97,7 @@ export function activate(context: vscode.ExtensionContext) {
         const authRes = await connectionRpc.sendRequest('authenticate', token)
         log.info(`Authenticated on the server host`, authRes)
 
-        unitsTreeDataProvider.refresh()
+        sourcesTreeDataProvider.refresh()
 
         if (debuggerHub) {
             debuggerHub.dispose()
@@ -106,6 +122,7 @@ export function activate(context: vscode.ExtensionContext) {
         connectionStatusItem.text = `$(remote) Connected`
         connectionStatusItem.tooltip = undefined
         connectionStatusItem.command = undefined
+        connectionStatusItem.backgroundColor = undefined
 
         serverConnection.once('close', () => {
             debuggerHub?.dispose()
@@ -119,6 +136,9 @@ export function activate(context: vscode.ExtensionContext) {
             connectionStatusItem.text = `$(remote) Disconnected`
             connectionStatusItem.command = `${utils.extensionId}.authenticate`
             connectionStatusItem.tooltip = 'Authenticate'
+            connectionStatusItem.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground')
+
+            sourcesTreeDataProvider.refresh()
         })
 
         serverConnectionRpc.onClose(() => serverConnection?.destroy())
@@ -126,18 +146,88 @@ export function activate(context: vscode.ExtensionContext) {
 
     const authenticate = async () => {
         if (!token) {
-            token = await authenticateClient()
+            const clientAuthRes = await authenticateClient()
+            if (!clientAuthRes.success) {
+                throw new Error('Authentication failed')
+            }
+            token = clientAuthRes.token
+            gameClientEnv = clientAuthRes.env
         }
         await authenticateServer(token)
     }
 
-    context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.units.refresh`, () => {
-        unitsTreeDataProvider.refresh()
+    context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.sources.refresh`, () => {
+        sourcesTreeDataProvider.refresh()
     }))
 
     context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.authenticate.internal`, (_token: string) => {
         token = _token
         authenticateServer(token)
+    }))
+
+    context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.source.compile`, async (item: CompiledSource) => {
+        if (!serverConnectionRpc) {
+            vscode.window.showErrorMessage(`Cannot compile source - Not connected`)
+            return
+        }
+        const success = await serverConnectionRpc.sendRequest<boolean>('compile', { token: token, uri: item.uri, hotReload: false })
+        if (!success) {
+            vscode.window.showErrorMessage(`Failed to compile source`)
+            return
+        }
+        sourcesTreeDataProvider.refresh()
+    }))
+
+    context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.source.hotreload`, async (item: CompiledSource) => {
+        if (!serverConnectionRpc) {
+            vscode.window.showErrorMessage(`Cannot compile source - Not connected`)
+            return
+        }
+        const success = await serverConnectionRpc.sendRequest<boolean>('compile', { token: token, uri: item.uri, hotReload: true })
+        if (!success) {
+            vscode.window.showErrorMessage(`Failed to compile source`)
+            return
+        }
+        sourcesTreeDataProvider.refresh()
+    }))
+
+    context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.unit.halt`, async (item: GameUnit) => {
+        if (!serverConnectionRpc) {
+            vscode.window.showErrorMessage(`Cannot halt unit - Not connected`)
+            return
+        }
+        const success = await serverConnectionRpc.sendRequest<boolean>('unit-action', { token: token, unitId: item.id, action: 'halt' })
+        if (!success) {
+            vscode.window.showErrorMessage(`Failed to halt unit`)
+            return
+        }
+        sourcesTreeDataProvider.refresh()
+    }))
+
+    context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.unit.resume`, async (item: GameUnit) => {
+        if (!serverConnectionRpc) {
+            vscode.window.showErrorMessage(`Cannot resume unit - Not connected`)
+            return
+        }
+        const success = await serverConnectionRpc.sendRequest<boolean>('unit-action', { token: token, unitId: item.id, action: 'resume' })
+        if (!success) {
+            vscode.window.showErrorMessage(`Failed to resume unit`)
+            return
+        }
+        sourcesTreeDataProvider.refresh()
+    }))
+
+    context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.unit.reset`, async (item: GameUnit) => {
+        if (!serverConnectionRpc) {
+            vscode.window.showErrorMessage(`Cannot reset unit - Not connected`)
+            return
+        }
+        const success = await serverConnectionRpc.sendRequest<boolean>('unit-action', { token: token, unitId: item.id, action: 'reset' })
+        if (!success) {
+            vscode.window.showErrorMessage(`Failed to reset unit`)
+            return
+        }
+        sourcesTreeDataProvider.refresh()
     }))
 
     context.subscriptions.push(vscode.commands.registerCommand(`${utils.extensionId}.authenticate`, () => {
@@ -216,50 +306,75 @@ export function activate(context: vscode.ExtensionContext) {
         },
     }))
 
-    const unitsTreeDataProvider = new class implements vscode.TreeDataProvider<GameUnit> {
+    const sourcesTreeDataProvider = new class implements vscode.TreeDataProvider<CompiledSource | GameUnit> {
         constructor() { }
 
-        private _onDidChangeTreeData = new vscode.EventEmitter<GameUnit | undefined>();
+        private _onDidChangeTreeData = new vscode.EventEmitter<CompiledSource | GameUnit | undefined>();
         readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
         refresh(): void {
             this._onDidChangeTreeData.fire(undefined)
         }
 
-        getTreeItem(element: GameUnit): vscode.TreeItem {
-            const res = new vscode.TreeItem(element.name, vscode.TreeItemCollapsibleState.None)
-            res.tooltip = element.source ?? 'No source'
-            res.contextValue = `${utils.extensionId}.entity.${element.signal}`
-            res.iconPath = ({
-                //'off': { id: '', color: { id: 'disabledForeground' } },
-                'debugged': new vscode.ThemeIcon('debug', new vscode.ThemeColor('debugIcon.disconnectForeground')),
-                'running': new vscode.ThemeIcon('check', new vscode.ThemeColor('gauge.foreground')),
-                'halted': new vscode.ThemeIcon('debug-pause', new vscode.ThemeColor('gauge.warningForeground')),
-                'crashed': new vscode.ThemeIcon('warning', new vscode.ThemeColor('gauge.errorForeground')),
-            })[element.signal]
-            if (element.source && (element.source.startsWith('/') || element.source.startsWith('\\'))) {
-                res.resourceUri = vscode.Uri.file(element.source)
-                res.command = {
-                    command: 'vscode.open',
-                    title: 'Open File',
-                    arguments: [element.source],
+        getTreeItem(element: CompiledSource | GameUnit): vscode.TreeItem {
+            if ('uri' in element) {
+                if (!element.uri) {
+                    const res = new vscode.TreeItem('No Source', vscode.TreeItemCollapsibleState.Collapsed)
+                    res.iconPath = new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('disabledForeground'))
+                    return res
+                } else {
+                    const res = new vscode.TreeItem(element.uri, vscode.TreeItemCollapsibleState.Collapsed)
+                    res.contextValue = `${utils.extensionId}.source`
+                    if (gameClientEnv?.scriptsPath && !element.uri.includes('//')) {
+                        const p = vscode.Uri.file(path.join(gameClientEnv.scriptsPath, element.uri))
+                        res.resourceUri = p
+                        res.command = {
+                            command: 'vscode.open',
+                            title: 'Open File',
+                            arguments: [p],
+                        }
+                    }
+
+                    if (!element.success) {
+                        res.iconPath = new vscode.ThemeIcon('error', new vscode.ThemeColor('errorForeground'))
+                    } else {
+                        res.iconPath = new vscode.ThemeIcon('file-code')
+                    }
+                    return res
                 }
+            } else {
+                const res = new vscode.TreeItem(element.name, vscode.TreeItemCollapsibleState.None)
+                res.tooltip = `${element.source ?? 'No source'}${element.versionLocked ? ' (locked)' : ''}`
+                res.contextValue = `${utils.extensionId}.entity.${element.signal}`
+                res.iconPath = ({
+                    'off': new vscode.ThemeIcon(element.versionLocked ? 'lock-small' : 'circle-slash', new vscode.ThemeColor('disabledForeground')),
+                    'debugged': new vscode.ThemeIcon(element.versionLocked ? 'lock-small' : 'debug'),
+                    'running': new vscode.ThemeIcon(element.versionLocked ? 'lock-small' : 'circle-filled'),
+                    'halted': new vscode.ThemeIcon(element.versionLocked ? 'lock-small' : 'circle-outline'),
+                    'crashed': new vscode.ThemeIcon(element.versionLocked ? 'lock-small' : 'warning', new vscode.ThemeColor('errorForeground')),
+                })[element.signal]
+                return res
             }
-            return res
         }
 
-        async getChildren(element?: GameUnit): Promise<GameUnit[]> {
+        async getChildren(element?: CompiledSource | GameUnit): Promise<CompiledSource[] | GameUnit[]> {
+            if (!serverConnectionRpc) return []
+            if (!token) return []
+
             if (!element) {
-                if (!serverConnectionRpc) return []
-                if (!token) return []
-                const units = await serverConnectionRpc.sendRequest<GameUnit[]>('units', { token: token })
+                const sources = await serverConnectionRpc.sendRequest<CompiledSource[]>('sources', { token: token })
+                if (!sources.some(v => !v.uri)) sources.push({ success: true, uri: '', version: 0 })
+                sources.sort((a, b) => a.uri < b.uri ? -1 : a.uri > b.uri ? 1 : 0)
+                return sources
+            } else if ('uri' in element) {
+                const units = await serverConnectionRpc.sendRequest<GameUnit[]>('units', { token: token, sourceUri: element.uri })
                 units.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
                 return units
             }
             return []
         }
     }()
-    context.subscriptions.push(vscode.window.createTreeView('gameUnits', { treeDataProvider: unitsTreeDataProvider }))
+    context.subscriptions.push(vscode.window.createTreeView('sources', { treeDataProvider: sourcesTreeDataProvider }))
 
     debuggerClient.activate(context)
     profiling.activate(context)

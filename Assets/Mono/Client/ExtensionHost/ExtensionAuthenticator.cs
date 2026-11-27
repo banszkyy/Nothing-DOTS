@@ -15,6 +15,12 @@ class ExtensionAuthenticator : MonoBehaviour
     {
         [JsonProperty("success")] public required bool Success { get; set; }
         [JsonProperty("token")] public required string? Token { get; set; }
+        [JsonProperty("env")] public required EnvironmentParams? Environment { get; set; }
+    }
+
+    public class EnvironmentParams
+    {
+        [JsonProperty("scriptsPath")] public required string? ScriptsPath { get; set; }
     }
 
     void Update()
@@ -47,6 +53,10 @@ class ExtensionAuthenticator : MonoBehaviour
             {
                 Success = true,
                 Token = PlayerSystemClient.GetInstance(ConnectionManager.ClientOrDefaultWorld.Unmanaged).PlayerGuid.ToString(),
+                Environment = new()
+                {
+                    ScriptsPath = FileChunkManagerSystem.BasePath,
+                },
             };
         })));
         Server.StartListening();

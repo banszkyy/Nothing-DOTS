@@ -173,7 +173,7 @@ public class FacilityManager : Singleton<FacilityManager>, IUISetup<Entity>, IUI
 
         if (researchEntity == Entity.Null)
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Research \"{name}\" not found in the database");
+            Debug.LogError($"{DebugEx.ClientPrefix} Research \"{name}\" not found in the database");
             return;
         }
 

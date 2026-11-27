@@ -120,7 +120,7 @@ partial struct UnitLogSystemServer : ISystem
                 goto ok;
             }
 
-            Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Ghost {{0}} not found", new GhostInstance() { ghostId = command.ValueRO.Ghost.ghostId, spawnTick = command.ValueRO.Ghost.spawnTick }));
+            Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Ghost {{0}} not found", new GhostInstance() { ghostId = command.ValueRO.Ghost.ghostId, spawnTick = command.ValueRO.Ghost.spawnTick }));
 
         ok:;
         }

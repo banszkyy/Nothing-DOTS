@@ -23,7 +23,7 @@
     margin-top: 0;
     margin-right: 0;
     margin-bottom: 0;
-    margin-left: 0;
+    margin-left: 4px;
     border-top-width: 0;
     border-right-width: 0;
     border-bottom-width: 0;
@@ -83,44 +83,9 @@
     overflow: hidden;
 }
 
-.heap-block.heap-block-used {
-    background-color: #464646;
-    border-left-color: #464646;
-    border-right-color: #464646;
-    border-top-color: #464646;
-    border-bottom-color: #464646;
-}
-
-.heap-block.heap-block-used Label {
-    color: #cbcbcb;
-}
-
-.heap-block.heap-block-free {
-    border-left-color: #636363;
-    border-right-color: #636363;
-    border-top-color: #636363;
-    border-bottom-color: #636363;
-}
-
-.heap-block.heap-block-free Label {
-    color: #636363;
-}
-
-.heap-block.heap-block-stack {
-    background-color: #175163;
-    border-left-color: #175163;
-    border-right-color: #175163;
-    border-top-color: #175163;
-    border-bottom-color: #175163;
-}
-
-.heap-block.heap-block-stack Label {
-    color: #e6e6e6;
-}
-
 .heap-block Label {
-    font-size: 7px;
-    margin-top: 0;
+    font-size: 9px;
+    margin-top: -1px;
     margin-right: 2px;
     margin-bottom: 0;
     margin-left: 2px;
@@ -129,6 +94,42 @@
     padding-bottom: 0;
     padding-left: 0;
     -unity-font-style: bold;
+    -unity-text-align: upper-center;
+}
+
+.heap-block.heap-block-used {
+    background-color: #444;
+    border-left-color: #444;
+    border-right-color: #444;
+    border-top-color: #444;
+    border-bottom-color: #444;
+}
+
+.heap-block.heap-block-used Label {
+    color: #eee;
+}
+
+.heap-block.heap-block-free {
+    border-left-color: #666;
+    border-right-color: #666;
+    border-top-color: #666;
+    border-bottom-color: #666;
+}
+
+.heap-block.heap-block-free Label {
+    color: #888;
+}
+
+.heap-block.heap-block-stack {
+    background-color: #444;
+    border-left-color: #444;
+    border-right-color: #444;
+    border-top-color: #444;
+    border-bottom-color: #444;
+}
+
+.heap-block.heap-block-stack Label {
+    color: #eee;
 }
 
 #diagnostic-foldout > #unity-content {

@@ -6,12 +6,12 @@ using UnityEngine;
 /// <summary>
 /// <seealso href="https://assetstore.unity.com/packages/vfx/shaders/fullscreen-camera-effects/aos-fog-of-war-249249">Source</seealso>
 /// </summary>
-public class FogOfWarSettings : IComponentData
+public struct FogOfWarSettings : IComponentData
 {
     public required float3 LevelMidPoint;
     public required float FogRefreshRate;
     public required float FogPlaneHeight;
-    public required Material FogPlaneMaterial;
+    public required UnityObjectRef<Material> FogPlaneMaterial;
     public required Color FogColor;
     public required float FogPlaneAlpha;
     public required float FogLerpSpeed;

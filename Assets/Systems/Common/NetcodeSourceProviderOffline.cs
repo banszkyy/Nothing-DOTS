@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using LanguageCore;
+using Vibrissa;
+using Vibrissa.Source;
 
 class NetcodeSourceProviderOffline : ISourceProviderSync
 {

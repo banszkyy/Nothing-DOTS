@@ -18,7 +18,17 @@ partial struct VehicleSystem : ISystem
         foreach (var (transform, vehicle) in
             SystemAPI.Query<RefRW<LocalTransform>, RefRW<Vehicle>>())
         {
-            vehicle.ValueRW.Speed = math.lerp(vehicle.ValueRO.Speed, vehicle.ValueRO.Input.y * vehicle.ValueRO.MaxSpeed, vehicle.ValueRO.Acceleration * SystemAPI.Time.DeltaTime);
+            float targetSpeed = vehicle.ValueRO.Input.y * vehicle.ValueRO.MaxSpeed;
+
+            if (targetSpeed > vehicle.ValueRO.Speed)
+            {
+                vehicle.ValueRW.Speed = math.lerp(vehicle.ValueRO.Speed, targetSpeed, vehicle.ValueRO.Acceleration * SystemAPI.Time.DeltaTime);
+            }
+            else
+            {
+                vehicle.ValueRW.Speed -= math.sign(vehicle.ValueRO.Speed) * math.min(math.abs(vehicle.ValueRO.Speed) - math.abs(targetSpeed), vehicle.ValueRO.Brake * SystemAPI.Time.DeltaTime);
+            }
+
             if (math.abs(vehicle.ValueRO.Speed) <= 0.001f && math.abs(vehicle.ValueRO.Input.x) <= 0.001f) continue;
 
             transform.ValueRW.Position += transform.ValueRO.Forward() * (vehicle.ValueRO.Speed * SystemAPI.Time.DeltaTime);

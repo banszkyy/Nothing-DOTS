@@ -9,8 +9,8 @@ class UnitPrefab : ScriptableObject, IGeneralUnit
     [SerializeField, NotNull] public GameObject? Prefab = default;
     [SerializeField, NotNull] public Texture2D? Thumbnail = default;
     [SerializeField, NotNull] public GameObject? HologramPrefab = default;
-    [SerializeField, Min(0f)] public float ProductionTime = default;
-    [SerializeField, Min(0f)] public int RequiredResources = default;
+    [SerializeField, Min(0f)] public float RateMultiplier = default;
+    [SerializeField, Min(0f)] public uint RequiredResources = default;
     [SerializeField] public ResearchMetadata? RequiredResearch = default;
 
     GameObject IGeneralUnit.Prefab => Prefab != null ? Prefab : throw new NullReferenceException();

@@ -51,7 +51,7 @@ public partial struct UnitsSystemServer : ISystem
 
             if (requestPlayerE == Entity.Null)
             {
-                Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Failed to place unit: requested by `{{0}}` but doesn't have a team", networkId));
+                Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Failed to place unit: requested by `{{0}}` but doesn't have a team", networkId));
                 continue;
             }
 
@@ -70,7 +70,7 @@ public partial struct UnitsSystemServer : ISystem
 
             if (unit.Prefab == Entity.Null)
             {
-                Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Unit \"{{0}}\" not found in the database", command.ValueRO.UnitName));
+                Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Unit \"{{0}}\" not found in the database", command.ValueRO.UnitName));
                 continue;
             }
 

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.NetCode;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -48,13 +49,30 @@ public class FactoryManager : Singleton<FactoryManager>, IUISetup<Entity>, IUICl
             UnitsSystemClient.Refresh(ConnectionManager.ClientOrDefaultWorld.Unmanaged);
         }
 
-        EntityManager entityManager = ConnectionManager.ClientOrDefaultWorld.EntityManager;
-        selectedFactory = entityManager.GetComponentData<Factory>(selectedFactoryEntity);
+        selectedFactory = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetComponentData<Factory>(selectedFactoryEntity);
 
-        if (selectedFactory.TotalProgress == default) return;
+        if (selectedFactory.Current.Name == default || !ConnectionManager.ClientOrDefaultWorld.Unmanaged.GetSystem<PlayerSystemClient>().TryGetLocalPlayer(out Player player)) return;
 
-        selectedFactory.CurrentProgress += Time.deltaTime * Factory.ProductionSpeed;
-        ui.CurrentProgressbar.value = selectedFactory.CurrentProgress / selectedFactory.TotalProgress;
+        float resourcesPortionUsed = math.min(selectedFactory.Current.RequiredResources - (selectedFactory.TakenResources + selectedFactory.TakenResourcesPortion), selectedFactory.ProductionSpeed * selectedFactory.Current.RateMultiplier * Time.deltaTime);
+        resourcesPortionUsed = math.min(resourcesPortionUsed, player.Resources);
+        selectedFactory.TakenResourcesPortion += resourcesPortionUsed;
+
+        if (selectedFactory.TakenResourcesPortion is >= 1 or <= -1)
+        {
+            uint resourcesUsed = (uint)selectedFactory.TakenResourcesPortion;
+            selectedFactory.TakenResourcesPortion -= resourcesUsed;
+            selectedFactory.TakenResources += resourcesUsed;
+        }
+
+        if (selectedFactory.TakenResources >= selectedFactory.Current.RequiredResources)
+        {
+            refreshAt = math.min(refreshAt, Time.time + .1f);
+            ui.CurrentProgressbar.value = 1f;
+        }
+        else
+        {
+            ui.CurrentProgressbar.value = (selectedFactory.TakenResources + selectedFactory.TakenResourcesPortion) / selectedFactory.Current.RequiredResources;
+        }
     }
 
     public void Setup(VisualElement ui, Entity factoryEntity)
@@ -62,6 +80,7 @@ public class FactoryManager : Singleton<FactoryManager>, IUISetup<Entity>, IUICl
         this.ui = new(ui);
 
         selectedFactoryEntity = factoryEntity;
+        selectedFactory = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetComponentData<Factory>(selectedFactoryEntity);
         RefreshUI(factoryEntity);
 
         syncAt = 0f;
@@ -101,7 +120,7 @@ public class FactoryManager : Singleton<FactoryManager>, IUISetup<Entity>, IUICl
 
         if (selectedFactory.Current.Name != default)
         {
-            ui.CurrentProgressbar.value = selectedFactory.CurrentProgress / selectedFactory.TotalProgress;
+            ui.CurrentProgressbar.value = (selectedFactory.TakenResources + selectedFactory.TakenResourcesPortion) / selectedFactory.Current.RequiredResources;
             ui.CurrentContainer.style.visibility = Visibility.Visible;
 
             VisualElement? _element = ui.CurrentContainer.Children().FirstOrDefault();
@@ -133,7 +152,7 @@ public class FactoryManager : Singleton<FactoryManager>, IUISetup<Entity>, IUICl
         using EntityQuery unitDatabaseQ = entityManager.CreateEntityQuery(typeof(UnitDatabase));
         if (!unitDatabaseQ.TryGetSingletonEntity<UnitDatabase>(out Entity unitDatabase))
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Failed to get `{nameof(UnitDatabase)}` entity singleton");
+            Debug.LogError($"{DebugEx.ClientPrefix} Failed to get `{nameof(UnitDatabase)}` entity singleton");
             return;
         }
 
@@ -143,7 +162,7 @@ public class FactoryManager : Singleton<FactoryManager>, IUISetup<Entity>, IUICl
 
         if (unit.Prefab == Entity.Null)
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Unit \"{unitName}\" not found in the database");
+            Debug.LogError($"{DebugEx.ClientPrefix} Unit \"{unitName}\" not found in the database");
             return;
         }
 
@@ -156,26 +175,31 @@ public class FactoryManager : Singleton<FactoryManager>, IUISetup<Entity>, IUICl
             Source = default,
         });
 
-        if (selectedFactory.TotalProgress == default)
+        if (ConnectionManager.ClientOrDefaultWorld.IsClient())
         {
-            selectedFactory.Current = new BufferedProducingUnit()
+            if (selectedFactory.Current.Name == default)
             {
-                Name = unit.Name,
-                Prefab = unit.Prefab,
-                ProductionTime = unit.ProductionTime,
-            };
-            selectedFactory.CurrentProgress = 0f;
-            selectedFactory.TotalProgress = unit.ProductionTime;
-        }
-        else
-        {
-            DynamicBuffer<BufferedProducingUnit> queue = entityManager.GetBuffer<BufferedProducingUnit>(selectedFactoryEntity);
-            queue.Add(new BufferedProducingUnit()
+                selectedFactory.Current = new BufferedProducingUnit()
+                {
+                    Name = unit.Name,
+                    Prefab = unit.Prefab,
+                    RateMultiplier = unit.RateMultiplier,
+                    RequiredResources = unit.RequiredResources,
+                };
+                selectedFactory.TakenResources = 0;
+                selectedFactory.TakenResourcesPortion = 0f;
+            }
+            else
             {
-                Name = unit.Name,
-                Prefab = unit.Prefab,
-                ProductionTime = unit.ProductionTime,
-            });
+                DynamicBuffer<BufferedProducingUnit> queue = entityManager.GetBuffer<BufferedProducingUnit>(selectedFactoryEntity);
+                queue.Add(new BufferedProducingUnit()
+                {
+                    Name = unit.Name,
+                    Prefab = unit.Prefab,
+                    RateMultiplier = unit.RateMultiplier,
+                    RequiredResources = unit.RequiredResources,
+                });
+            }
         }
         refreshAt = Time.time + .1f;
     }
@@ -185,6 +209,6 @@ public class FactoryManager : Singleton<FactoryManager>, IUISetup<Entity>, IUICl
         selectedFactoryEntity = Entity.Null;
         selectedFactory = default;
         refreshAt = float.PositiveInfinity;
-        this.ui = null;
+        ui = null;
     }
 }

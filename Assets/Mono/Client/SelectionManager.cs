@@ -398,7 +398,7 @@ public class SelectionManager : Singleton<SelectionManager>
 
         if (!entityManager.Exists(selected))
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Cannot get unit commands for `{selected}`: Entity does not exists");
+            Debug.LogError($"{DebugEx.ClientPrefix} Cannot get unit commands for `{selected}`: Entity does not exists");
             return false;
         }
 

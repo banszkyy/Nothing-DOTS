@@ -53,7 +53,7 @@ public class UnitManager : Singleton<UnitManager>, IUISetup, IUICleanup
         using EntityQuery unitDatabaseQuery = entityManager.CreateEntityQuery(new ComponentType[] { typeof(UnitDatabase) });
         if (!unitDatabaseQuery.TryGetSingletonEntity<UnitDatabase>(out Entity unitDatabase))
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Failed to get `{nameof(UnitDatabase)}` entity singleton");
+            Debug.LogError($"{DebugEx.ClientPrefix} Failed to get `{nameof(UnitDatabase)}` entity singleton");
             return;
         }
 
@@ -85,7 +85,7 @@ public class UnitManager : Singleton<UnitManager>, IUISetup, IUICleanup
         using EntityQuery unitDatabaseQuery = entityManager.CreateEntityQuery(new ComponentType[] { typeof(UnitDatabase) });
         if (!unitDatabaseQuery.TryGetSingletonEntity<UnitDatabase>(out Entity unitDatabase))
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Failed to get {nameof(UnitDatabase)} entity singleton");
+            Debug.LogError($"{DebugEx.ClientPrefix} Failed to get {nameof(UnitDatabase)} entity singleton");
             return;
         }
 
@@ -102,7 +102,7 @@ public class UnitManager : Singleton<UnitManager>, IUISetup, IUICleanup
 
         if (unit.Prefab == Entity.Null)
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Unit \"{unitName}\" not found in the database");
+            Debug.LogError($"{DebugEx.ClientPrefix} Unit \"{unitName}\" not found in the database");
             return;
         }
 

@@ -5,8 +5,6 @@
 
 using System;
 using System.Runtime.CompilerServices;
-using LanguageCore;
-using LanguageCore.Runtime;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -19,6 +17,8 @@ using Unity.Transforms;
 using System.Runtime.InteropServices;
 using System.Linq;
 using Unity.Burst.Intrinsics;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime;
 
 enum UserUIElementType : byte
 {
@@ -137,7 +137,7 @@ unsafe partial struct ProcessorSystemServer : ISystem
             if (Registers->StackPointer + data.Length > MemorySize ||
                 Registers->StackPointer < Registers->MEow)
             {
-                *Signal = LanguageCore.Runtime.Signal.StackOverflow;
+                *Signal = Vibrissa.Runtime.Bytecode.Signal.StackOverflow;
                 return;
             }
 
@@ -147,7 +147,7 @@ unsafe partial struct ProcessorSystemServer : ISystem
         public void DoCrash()
         {
             *Crash = 0;
-            *Signal = LanguageCore.Runtime.Signal.UserCrash;
+            *Signal = Vibrissa.Runtime.Bytecode.Signal.UserCrash;
         }
 
         public void DoCrash(in FixedString32Bytes message)
@@ -155,7 +155,7 @@ unsafe partial struct ProcessorSystemServer : ISystem
             Push(new Span<byte>(message.GetUnsafePtr(), message.Length));
 
             *Crash = Registers->StackPointer;
-            *Signal = LanguageCore.Runtime.Signal.UserCrash;
+            *Signal = Vibrissa.Runtime.Bytecode.Signal.UserCrash;
         }
 
         public readonly void GetStringU8(int pointer, out FixedString32Bytes @string)
@@ -651,6 +651,12 @@ unsafe partial struct ProcessorChunkJob : IJobChunk
 #if UNITY_PROFILER
             using ProfilerMarker.AutoScope _1 = __ProcessorJobOuter.Auto();
 #endif
+
+            if (processor.Source.IsError)
+            {
+                processor.StatusLED.Status = ProcessorStatus.Error;
+                continue;
+            }
 
             if (!processor.Source.Code.IsCreated)
             {

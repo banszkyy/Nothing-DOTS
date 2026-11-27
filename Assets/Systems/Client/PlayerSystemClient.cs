@@ -5,6 +5,7 @@ using System.Text;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.NetCode;
 
 [BurstCompile]
@@ -22,7 +23,7 @@ public partial struct PlayerSystemClient : ISystem
     FixedString32Bytes _nickname;
     EntityQuery playersQ;
     EntityQuery connectionsQ;
-
+    public float3? StartkitPosition;
     public Guid PlayerGuid => _playerGuid;
 
     public static ref PlayerSystemClient GetInstance(in WorldUnmanaged world) => ref world.GetSystem<PlayerSystemClient>();
@@ -30,12 +31,21 @@ public partial struct PlayerSystemClient : ISystem
     void ISystem.OnCreate(ref SystemState state)
     {
         _playerGuid = default;
-        state.RequireForUpdate<NetworkStreamConnection>();
     }
 
     void ISystem.OnUpdate(ref SystemState state)
     {
         EntityCommandBuffer commandBuffer = default;
+
+        foreach (var (_, command, entity) in
+            SystemAPI.Query<RefRO<ReceiveRpcCommandRequest>, RefRO<StartkitCreatedNotificationRpc>>()
+            .WithEntityAccess())
+        {
+            if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
+            commandBuffer.DestroyEntity(entity);
+
+            StartkitPosition = command.ValueRO.Position;
+        }
 
         foreach (var (_, command, entity) in
             SystemAPI.Query<RefRO<ReceiveRpcCommandRequest>, RefRO<ServerGuidResponseRpc>>()
@@ -87,8 +97,7 @@ public partial struct PlayerSystemClient : ISystem
             }
         }
 
-        NetworkStreamConnection connection = SystemAPI.GetSingleton<NetworkStreamConnection>();
-
+        if (!SystemAPI.TryGetSingleton(out NetworkStreamConnection connection)) return;
         if (connection.CurrentState != ConnectionState.State.Connected) return;
 
         if (TryGetLocalPlayer(ref state, out _)) return;

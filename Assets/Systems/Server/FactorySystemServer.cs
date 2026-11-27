@@ -94,7 +94,7 @@ public partial struct FactorySystemServer : ISystem
 
                 if (unit.Prefab == Entity.Null)
                 {
-                    Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Unit \"{{0}}\" not found in the database", command.ValueRO.Unit));
+                    Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Unit \"{{0}}\" not found in the database", command.ValueRO.Unit));
                     break;
                 }
 
@@ -110,25 +110,18 @@ public partial struct FactorySystemServer : ISystem
                 //
                 //    if (!can)
                 //    {
-                //        Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Can't queue unit \"{{0}}\": not researched", unit.Name));
+                //        Debug.Log(string.Format($"{DebugEx.ServerPrefix} Can't queue unit \"{{0}}\": not researched", unit.Name));
                 //        break;
                 //    }
                 //}
-
-                if (requestPlayer.Resources < unit.RequiredResources)
-                {
-                    Debug.LogWarning(string.Format($"{DebugEx.ServerPrefix} Can't queue unit \"{{0}}\": not enought resources ({{1}} < {{2}})", unit.Name, requestPlayer.Resources, unit.RequiredResources));
-                    break;
-                }
-
-                SystemAPI.GetComponentRW<Player>(requestPlayerE).ValueRW.Resources -= unit.RequiredResources;
 
                 SystemAPI.GetBuffer<BufferedProducingUnit>(ghostEntity).Add(new BufferedProducingUnit()
                 {
                     Name = unit.Name,
                     Prefab = unit.Prefab,
-                    ProductionTime = unit.ProductionTime,
                     Source = new(command.ValueRO.Source, ep),
+                    RequiredResources = unit.RequiredResources,
+                    RateMultiplier = unit.RateMultiplier,
                 });
 
                 break;
@@ -138,37 +131,62 @@ public partial struct FactorySystemServer : ISystem
         PausableTime t = SystemAPI.GetSingleton<PausableTime>();
         if (t.IsPaused) return;
 
-        foreach (var (factory, localToWorld, unitTeam, unitQueue) in
+        foreach (var (factory, transform, unitTeam, unitQueue) in
                 SystemAPI.Query<RefRW<Factory>, RefRO<LocalTransform>, RefRO<UnitTeam>, DynamicBuffer<BufferedProducingUnit>>())
         {
-            if (factory.ValueRO.TotalProgress == default)
+            if (factory.ValueRO.Current.Name == default)
             {
                 if (unitQueue.Length > 0)
                 {
                     BufferedProducingUnit unit = unitQueue[0];
                     unitQueue.RemoveAt(0);
                     factory.ValueRW.Current = unit;
-                    factory.ValueRW.CurrentProgress = 0f;
-                    factory.ValueRW.TotalProgress = unit.ProductionTime;
+                    factory.ValueRW.TakenResources = 0;
+                    factory.ValueRW.TakenResourcesPortion = 0f;
                 }
 
                 continue;
             }
 
-            factory.ValueRW.CurrentProgress += SystemAPI.Time.DeltaTime * Factory.ProductionSpeed;
+            RefRW<Player> player = default;
 
-            if (factory.ValueRO.CurrentProgress < factory.ValueRO.TotalProgress)
+            foreach (var _player in SystemAPI.Query<RefRW<Player>>())
+            {
+                if (_player.ValueRO.Team != unitTeam.ValueRO.Team) continue;
+                player = _player;
+                break;
+            }
+
+            if (!player.IsValid)
+            {
+                Debug.LogError("Invalid factory team");
+                continue;
+            }
+
+            float resourcesPortionUsed = math.min(factory.ValueRO.Current.RequiredResources - (factory.ValueRO.TakenResources + factory.ValueRO.TakenResourcesPortion), factory.ValueRO.ProductionSpeed * factory.ValueRO.Current.RateMultiplier * SystemAPI.Time.DeltaTime);
+            resourcesPortionUsed = math.min(resourcesPortionUsed, player.ValueRO.Resources);
+            factory.ValueRW.TakenResourcesPortion += resourcesPortionUsed;
+
+            if (factory.ValueRO.TakenResourcesPortion is >= 1 or <= -1)
+            {
+                uint resourcesUsed = (uint)factory.ValueRO.TakenResourcesPortion;
+                player.ValueRW.Resources -= resourcesUsed;
+                factory.ValueRW.TakenResourcesPortion -= resourcesUsed;
+                factory.ValueRW.TakenResources += resourcesUsed;
+            }
+
+            if (factory.ValueRO.TakenResources < factory.ValueRO.Current.RequiredResources)
             { continue; }
 
             BufferedProducingUnit finishedUnit = factory.ValueRO.Current;
 
             factory.ValueRW.Current = default;
-            factory.ValueRW.CurrentProgress = default;
-            factory.ValueRW.TotalProgress = default;
+            factory.ValueRW.TakenResources = default;
+            factory.ValueRW.TakenResourcesPortion = default;
 
             if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
             Entity newUnit = commandBuffer.Instantiate(finishedUnit.Prefab);
-            commandBuffer.SetComponent(newUnit, LocalTransform.FromPosition(localToWorld.ValueRO.Position + new float3(0f, 0f, 1.5f)));
+            commandBuffer.SetComponent(newUnit, LocalTransform.FromPosition(transform.ValueRO.TransformPoint(factory.ValueRO.SpawnPoint)));
             commandBuffer.SetComponent<UnitTeam>(newUnit, new()
             {
                 Team = unitTeam.ValueRO.Team

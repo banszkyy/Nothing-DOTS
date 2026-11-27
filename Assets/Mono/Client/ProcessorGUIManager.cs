@@ -61,7 +61,7 @@ public class ProcessorGUIManager : MonoBehaviour
             VisualElement desiredParent = uiElement.Parent == 0 ? _ui.rootVisualElement.Q("root") : _ui.rootVisualElement.Q(uiElement.Parent.ToString());
             if (desiredParent is null)
             {
-                Debug.LogWarning($"Desired parent is null");
+                Debug.LogError($"Desired parent is null");
                 continue;
             }
 

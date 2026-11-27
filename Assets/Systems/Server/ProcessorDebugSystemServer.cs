@@ -1,7 +1,8 @@
-using LanguageCore.Runtime;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.NetCode;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
 partial struct ProcessorDebugSystemServer : ISystem

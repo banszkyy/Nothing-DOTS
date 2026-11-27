@@ -1,8 +1,8 @@
 using System;
-using LanguageCore.Runtime;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.NetCode;
+using Vibrissa.Runtime.Bytecode;
 
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
 partial class ProcessorSourceSystemServer : SystemBase
@@ -134,21 +134,25 @@ partial class ProcessorSourceSystemServer : SystemBase
                 }
             }
 
-            FileId fileId = new(command.ValueRO.Source, ep);
+            FileId fileId = default;
 
-            if (compilerSystem.CompiledSources.TryGetValue(fileId, out CompiledSourceServer? source))
+            if (!command.ValueRO.Source.IsEmpty)
             {
-                if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Update source file `{command.ValueRO.Source}` ({source.LatestVersion} -> {source.LatestVersion + 1})");
-                source.LatestVersion++;
-                if (command.ValueRO.IsHotReload)
+                fileId = new(command.ValueRO.Source, ep);
+                if (compilerSystem.CompiledSources.TryGetValue(fileId, out CompiledSourceServer? source))
                 {
-                    source.HotReloadVersion = source.LatestVersion;
+                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Update source file `{command.ValueRO.Source}` ({source.LatestVersion} -> {source.LatestVersion + 1})");
+                    source.LatestVersion++;
+                    if (command.ValueRO.IsHotReload)
+                    {
+                        source.HotReloadVersion = source.LatestVersion;
+                    }
                 }
-            }
-            else
-            {
-                if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Creating new source file `{command.ValueRO.Source}`");
-                compilerSystem.AddEmpty(fileId, 1);
+                else
+                {
+                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Creating new source file `{command.ValueRO.Source}`");
+                    compilerSystem.AddEmpty(fileId, 1);
+                }
             }
 
             if (!command.ValueRO.Entity.Equals(default))
@@ -192,6 +196,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     DisposeProcessorResources(World.Unmanaged, processorEntity);
                     processor.ValueRW.Source.Code = default;
                 }
+                processor.ValueRW.Source.IsError = false;
                 continue;
             }
 
@@ -206,6 +211,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Disposing instructions (new source made)");
                     processor.ValueRW.Source.Code = default;
                 }
+                processor.ValueRW.Source.IsError = false;
                 continue;
             }
 
@@ -217,6 +223,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Disposing instructions (source has no instructions)");
                     processor.ValueRW.Source.Code = default;
                 }
+                processor.ValueRW.Source.IsError = !source.IsSuccess;
                 continue;
             }
 
@@ -224,11 +231,11 @@ partial class ProcessorSourceSystemServer : SystemBase
             {
                 if (source.HotReloadVersion == source.CompiledVersion)
                 {
-                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version avaliable ({processor.ValueRO.CompiledSourceVersion} -> {source.CompiledVersion}), HOT RELOAD!!!");
+                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version available ({processor.ValueRO.CompiledSourceVersion} -> {source.CompiledVersion}), HOT RELOAD!!!");
                 }
                 else
                 {
-                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version avaliable ({processor.ValueRO.CompiledSourceVersion} -> {source.CompiledVersion}), reloading processor ...");
+                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version available ({processor.ValueRO.CompiledSourceVersion} -> {source.CompiledVersion}), reloading processor ...");
                     DisposeProcessorResources(World.Unmanaged, processorEntity);
                     ResetProcessor(ref processor.ValueRW);
                 }
@@ -236,6 +243,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                 processor.ValueRW.Source.Code = source.Code.Value.AsUnsafe().AsReadOnly();
                 processor.ValueRW.Source.GeneratedFunctions = source.GeneratedFunctions?.AsUnsafe() ?? default;
                 processor.ValueRW.Source.UnitCommandDefinitions = source.UnitCommandDefinitions?.AsUnsafe().AsReadOnly() ?? default;
+                processor.ValueRW.Source.IsError = !source.IsSuccess;
 
                 continue;
             }
@@ -248,6 +256,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Disposing instructions (source has errors)");
                     processor.ValueRW.Source.Code = default;
                 }
+                processor.ValueRW.Source.IsError = true;
             }
         }
     }

@@ -102,7 +102,7 @@ partial struct WiredTransmissionSystemServer : ISystem
 
                     if (wire.EntityA == Entity.Null || wire.EntityB == Entity.Null)
                     {
-                        Debug.LogWarning($"Invalid wire");
+                        Debug.LogError($"Invalid wire");
                         DebugEx.DrawSphere(SystemAPI.GetComponentRO<LocalTransform>(next.Entity).ValueRO.Position, 0.52f, Color.yellow, 1f, false);
                         continue;
                     }
@@ -142,7 +142,7 @@ partial struct WiredTransmissionSystemServer : ISystem
             {
                 if (!processorQ.HasComponent(connector.Entity)) continue;
                 RefRW<Processor> other = processorQ.GetRefRW(connector.Entity);
-                if (!other.ValueRO.Source.Code.IsCreated || other.ValueRO.Signal != LanguageCore.Runtime.Signal.None) continue;
+                if (!other.ValueRO.Source.Code.IsCreated || other.ValueRO.Signal != Vibrissa.Runtime.Bytecode.Signal.None) continue;
                 RefRW<Radio> otherRadio = radioQ.GetRefRW(connector.Entity);
 
                 other.ValueRW.NetworkReceiveLED.Blink(RadioLedStatus.Success);

@@ -1,7 +1,8 @@
+using Unity.Collections;
 using Unity.Entities;
 using UnityEngine;
 
-public class DebugLinesSettings : IComponentData
+public struct DebugLinesSettings : IComponentData
 {
-    public required Material[] Materials;
+    public required FixedList64Bytes<UnityObjectRef<Material>> Materials;
 }

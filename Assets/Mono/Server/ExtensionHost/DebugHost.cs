@@ -5,15 +5,17 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DebugServer;
-using LanguageCore;
-using LanguageCore.Compiler;
-using LanguageCore.Runtime;
 using Microsoft.VisualStudio.Shared.VSCodeDebugProtocol.Messages;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.DebugHost;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
 
 partial class DebugHost : BytecodeDebugAdapterBase, IDisposable
 {
@@ -303,7 +305,7 @@ partial class DebugHost : BytecodeDebugAdapterBase, IDisposable
 
         if (processor.InputKey.Length >= processor.InputKey.Capacity)
         {
-            Debug.LogWarning($"{DebugEx.ServerPrefix} Standard input buffer is full");
+            Debug.LogError($"{DebugEx.ServerPrefix} Standard input buffer is full");
             return;
         }
 

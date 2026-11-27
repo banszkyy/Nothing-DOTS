@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Unity.Collections;
 using Unity.Entities;
 using UnityEngine;
 
@@ -12,9 +13,11 @@ class DebugLinesSettingsAuthoring : MonoBehaviour
         public override void Bake(DebugLinesSettingsAuthoring authoring)
         {
             Entity entity = GetEntity(TransformUsageFlags.Dynamic);
-            AddComponentObject<DebugLinesSettings>(entity, new()
+            FixedList64Bytes<UnityObjectRef<Material>> materials = new();
+            foreach (Material v in authoring.Materials) materials.Add(v);
+            AddComponent<DebugLinesSettings>(entity, new()
             {
-                Materials = authoring.Materials,
+                Materials = materials,
             });
         }
     }

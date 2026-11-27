@@ -1,8 +1,8 @@
 using Unity.Entities;
 using UnityEngine;
 
-public class WiresSettings : IComponentData
+public struct WiresSettings : IComponentData
 {
-    public required Material Material;
-    public required Material PlaceholderMaterial;
+    public required UnityObjectRef<Material> Material;
+    public required UnityObjectRef<Material> PlaceholderMaterial;
 }

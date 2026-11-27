@@ -39,7 +39,7 @@ public partial struct ChatSystemServer : ISystem
 
             if (senderPlayerE == Entity.Null)
             {
-                Debug.LogWarning($"Sender player for chat message (\"{message}\" {command.ValueRO.Time}) not found");
+                Debug.LogError($"Sender player for chat message (\"{message}\" {command.ValueRO.Time}) not found");
             }
 
             if (message.StartsWith('/'))

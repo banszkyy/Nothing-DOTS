@@ -17,7 +17,7 @@ class ProcessorScreenOptionsAuthoring : MonoBehaviour
             }
 
             Entity entity = GetEntity(TransformUsageFlags.Dynamic);
-            AddComponentObject<ProcessorScreenOptions>(entity, new()
+            AddComponent<ProcessorScreenOptions>(entity, new()
             {
                 ScreenPrefab = authoring.ScreenPrefab!,
             });

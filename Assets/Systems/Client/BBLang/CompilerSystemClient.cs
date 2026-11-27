@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
-using LanguageCore;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.NetCode;
+using Vibrissa;
 
 [WorldSystemFilter(WorldSystemFilterFlags.ClientSimulation)]
 partial class CompilerSystemClient : SystemBase
@@ -61,7 +61,7 @@ partial class CompilerSystemClient : SystemBase
 
             if (!CompiledSources.TryGetValue(command.ValueRO.FileName, out CompiledSourceClient source))
             {
-                Debug.LogWarning($"{DebugEx.ClientPrefix} Received substatus for unknown compiled source \"{command.ValueRO.FileName}\"");
+                Debug.LogError($"{DebugEx.ClientPrefix} Received substatus for unknown compiled source \"{command.ValueRO.FileName}\"");
                 continue;
             }
 
@@ -79,13 +79,13 @@ partial class CompilerSystemClient : SystemBase
 
             if (!CompiledSources.TryGetValue(command.ValueRO.FileName, out CompiledSourceClient source))
             {
-                Debug.LogWarning($"{DebugEx.ClientPrefix} Received unit command for unknown compiled source \"{command.ValueRO.FileName}\"");
+                Debug.LogError($"{DebugEx.ClientPrefix} Received unit command for unknown compiled source \"{command.ValueRO.FileName}\"");
                 continue;
             }
 
             if (!source.UnitCommandDefinitions.HasValue)
             {
-                Debug.LogWarning($"{DebugEx.ClientPrefix} Received unit command for compiled source \"{command.ValueRO.FileName}\" but the array is not created");
+                Debug.LogError($"{DebugEx.ClientPrefix} Received unit command for compiled source \"{command.ValueRO.FileName}\" but the array is not created");
                 continue;
             }
 
@@ -106,7 +106,7 @@ partial class CompilerSystemClient : SystemBase
 
             if (!CompiledSources.TryGetValue(command.ValueRO.Source, out CompiledSourceClient source))
             {
-                Debug.LogWarning($"{DebugEx.ClientPrefix} Received diagnostics for unknown compiled source \"{command.ValueRO.FileName}\"");
+                Debug.LogError($"{DebugEx.ClientPrefix} Received diagnostics for unknown compiled source \"{command.ValueRO.FileName}\"");
                 continue;
             }
 

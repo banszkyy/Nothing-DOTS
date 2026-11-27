@@ -5,13 +5,13 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text;
-using LanguageCore;
-using LanguageCore.Runtime;
 using Unity.Entities;
 using Unity.NetCode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using Vibrissa;
+using Vibrissa.Runtime;
+using Vibrissa.Runtime.Bytecode;
 
 public class TerminalRenderer
 {
@@ -711,47 +711,65 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
         for (int i = 0; i < blocks.Length; i++)
         {
             HeapUtils.HeapBlock block = blocks[i];
-            VisualElement e = new();
+            VisualElement e = new()
+            {
+                pickingMode = PickingMode.Ignore
+            };
             ui.HeapObjectsContainer.Add(e);
 
-            Label l = new();
+            Label l = new()
+            {
+                pickingMode = PickingMode.Ignore
+            };
             e.Add(l);
 
             e.AddToClassList("heap-block");
             e.AddToClassList(block.IsUsed ? "heap-block-used" : "heap-block-free");
             e.style.flexBasis = new StyleLength(new Length(((!block.IsUsed && i + 1 == blocks.Length) ? block.Size - stackTotalMemory : block.Size) * 100f / totalMemory, LengthUnit.Percent));
 
-            l.text = $"{block.Size}B";
+            l.text = $"{block.Size}";
         }
 
         if (internals > 0)
         {
-            VisualElement e = new();
+            VisualElement e = new()
+            {
+                pickingMode = PickingMode.Ignore
+            };
             ui.HeapObjectsContainer.Add(e);
 
-            Label l = new();
+            Label l = new()
+            {
+                pickingMode = PickingMode.Ignore
+            };
             e.Add(l);
 
             e.AddToClassList("heap-block");
             e.AddToClassList("heap-block-free");
             e.style.flexBasis = new StyleLength(new Length(internals * 100f / totalMemory, LengthUnit.Percent));
 
-            l.text = $"{stackTotalMemory}B";
+            l.text = $"{stackTotalMemory}";
         }
 
         if (stackTotalMemory > 0)
         {
-            VisualElement e = new();
+            VisualElement e = new()
+            {
+                pickingMode = PickingMode.Ignore
+            };
             ui.HeapObjectsContainer.Add(e);
 
-            Label l = new();
+            Label l = new()
+            {
+                pickingMode = PickingMode.Ignore
+            };
             e.Add(l);
 
             e.AddToClassList("heap-block");
             e.AddToClassList("heap-block-stack");
             e.style.flexBasis = new StyleLength(new Length(stackTotalMemory * 100f / totalMemory, LengthUnit.Percent));
 
-            l.text = $"{stackTotalMemory}B";
+            l.text = $"{stackTotalMemory}";
         }
 
         Tooltips.Instance.Reregister(ui.HeapObjectsContainer);
@@ -1288,6 +1306,10 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
                             isErrored = true;
                             break;
                         case Signal.PointerOutOfRange:
+                            SetStatus("\udb80\udd5a", "Crashed", "error");
+                            isErrored = true;
+                            break;
+                        case Signal.InvalidJump:
                             SetStatus("\udb80\udd5a", "Crashed", "error");
                             isErrored = true;
                             break;

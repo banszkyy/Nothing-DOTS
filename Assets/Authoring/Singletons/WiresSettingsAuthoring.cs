@@ -13,7 +13,7 @@ class WiresSettingsAuthoring : MonoBehaviour
         public override void Bake(WiresSettingsAuthoring authoring)
         {
             Entity entity = GetEntity(TransformUsageFlags.Dynamic);
-            AddComponentObject<WiresSettings>(entity, new()
+            AddComponent<WiresSettings>(entity, new()
             {
                 Material = authoring.Material,
                 PlaceholderMaterial = authoring.PlaceholderMaterial,

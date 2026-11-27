@@ -137,7 +137,7 @@ partial struct BufferedFileSenderSystem : ISystem
                     Data = default,
                 });
 
-                Debug.LogWarning($"{DebugEx.Prefix(state.WorldUnmanaged)} [T#{command.ValueRO.TransactionId}] Chunk requested but the transaction doesn't exists");
+                Debug.LogError($"{DebugEx.Prefix(state.WorldUnmanaged)} [T#{command.ValueRO.TransactionId}] Chunk requested but the transaction doesn't exists");
             }
         }
 

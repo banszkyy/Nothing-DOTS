@@ -63,7 +63,7 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
         using EntityQuery buildingDatabaseQuery = entityManager.CreateEntityQuery(new ComponentType[] { typeof(BuildingDatabase) });
         if (!buildingDatabaseQuery.TryGetSingletonEntity<BuildingDatabase>(out Entity buildingDatabase))
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Failed to get `{nameof(BuildingDatabase)}` entity singleton");
+            Debug.LogError($"{DebugEx.ClientPrefix} Failed to get `{nameof(BuildingDatabase)}` entity singleton");
             return;
         }
 
@@ -110,7 +110,7 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
         using EntityQuery buildingDatabaseQuery = entityManager.CreateEntityQuery(new ComponentType[] { typeof(BuildingDatabase) });
         if (!buildingDatabaseQuery.TryGetSingletonEntity<BuildingDatabase>(out Entity buildingDatabase))
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Failed to get {nameof(BuildingDatabase)} entity singleton");
+            Debug.LogError($"{DebugEx.ClientPrefix} Failed to get {nameof(BuildingDatabase)} entity singleton");
             return;
         }
 
@@ -127,7 +127,7 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
 
         if (building.Prefab == Entity.Null)
         {
-            Debug.LogWarning($"{DebugEx.ClientPrefix} Building \"{buildingName}\" not found in the database");
+            Debug.LogError($"{DebugEx.ClientPrefix} Building \"{buildingName}\" not found in the database");
             return;
         }
 

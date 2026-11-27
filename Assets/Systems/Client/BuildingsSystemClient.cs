@@ -49,7 +49,7 @@ public partial struct BuildingsSystemClient : ISystem
                 goto _;
             }
 
-            Debug.LogWarning(string.Format($"{DebugEx.ClientPrefix} Unknown building \"{{0}}\" received", command.ValueRO.Name));
+            Debug.LogError(string.Format($"{DebugEx.ClientPrefix} Unknown building \"{{0}}\" received", command.ValueRO.Name));
 
         _:;
         }

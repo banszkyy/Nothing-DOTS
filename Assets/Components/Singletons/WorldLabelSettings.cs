@@ -1,8 +1,7 @@
-using System.Diagnostics.CodeAnalysis;
 using Unity.Entities;
 using UnityEngine;
 
-public class WorldLabelSettings : IComponentData
+public struct WorldLabelSettings : IComponentData
 {
-    [NotNull] public GameObject? Prefab = default;
+    public UnityObjectRef<GameObject> Prefab;
 }

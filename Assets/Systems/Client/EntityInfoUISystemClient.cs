@@ -40,7 +40,7 @@ public partial class EntityInfoUISystemClient : SystemBase
             using Unity.Profiling.ProfilerMarker.AutoScope _ = __instantiateUI.Auto();
 #endif
 
-            GameObject uiPrefab = SystemAPI.ManagedAPI.GetSingleton<UIPrefabs>().EntityInfo;
+            GameObject uiPrefab = SystemAPI.GetSingleton<UIPrefabs>().EntityInfo;
             float3 spawnPosition = transform.ValueRO.Position;
             GameObject newUi = Object.Instantiate(uiPrefab, spawnPosition, Quaternion.identity, _canvas);
             EntityInfoUI comp = newUi.GetComponent<EntityInfoUI>();
@@ -62,7 +62,7 @@ public partial class EntityInfoUISystemClient : SystemBase
         foreach (var (uiRef, damageable) in
             SystemAPI.Query<EntityInfoUIReference, RefRO<Damageable>>())
         {
-            uiRef.Value.HealthPercent = damageable.ValueRO.Health / damageable.ValueRO.MaxHealth;
+            uiRef.Value.Value.HealthPercent = damageable.ValueRO.Health / damageable.ValueRO.MaxHealth;
         }
 
         foreach (var (uiRef, turret) in
@@ -70,51 +70,51 @@ public partial class EntityInfoUISystemClient : SystemBase
         {
             if (turret.ValueRO.MagazineSize == 1 && turret.ValueRO.MagazineReload == 0f)
             {
-                uiRef.Value.ReloadProgressPercent = uiRef.Value.MagazineProgressPercent = turret.ValueRO.BulletReload == 0f ? 1f : turret.ValueRO.BulletReloadProgress / turret.ValueRO.BulletReload;
+                uiRef.Value.Value.ReloadProgressPercent = uiRef.Value.Value.MagazineProgressPercent = turret.ValueRO.BulletReload == 0f ? 1f : turret.ValueRO.BulletReloadProgress / turret.ValueRO.BulletReload;
             }
             else if (turret.ValueRO.CurrentMagazineSize == 0)
             {
-                uiRef.Value.ReloadProgressPercent = uiRef.Value.MagazineProgressPercent = turret.ValueRO.MagazineReload == 0f ? 1f : turret.ValueRO.MagazineReloadProgress / turret.ValueRO.MagazineReload;
+                uiRef.Value.Value.ReloadProgressPercent = uiRef.Value.Value.MagazineProgressPercent = turret.ValueRO.MagazineReload == 0f ? 1f : turret.ValueRO.MagazineReloadProgress / turret.ValueRO.MagazineReload;
             }
             else
             {
-                uiRef.Value.MagazineProgressPercent = turret.ValueRO.MagazineSize == 0 ? 1f : (float)turret.ValueRO.CurrentMagazineSize / (float)turret.ValueRO.MagazineSize;
-                uiRef.Value.ReloadProgressPercent = turret.ValueRO.BulletReload == 0f ? 1f : turret.ValueRO.BulletReloadProgress / turret.ValueRO.BulletReload;
+                uiRef.Value.Value.MagazineProgressPercent = turret.ValueRO.MagazineSize == 0 ? 1f : (float)turret.ValueRO.CurrentMagazineSize / (float)turret.ValueRO.MagazineSize;
+                uiRef.Value.Value.ReloadProgressPercent = turret.ValueRO.BulletReload == 0f ? 1f : turret.ValueRO.BulletReloadProgress / turret.ValueRO.BulletReload;
             }
         }
 
         foreach (var (uiRef, buildingPlaceholder) in
             SystemAPI.Query<EntityInfoUIReference, RefRO<BuildingPlaceholder>>())
         {
-            uiRef.Value.BuildingProgressPercent = (buildingPlaceholder.ValueRO.TakenResources + buildingPlaceholder.ValueRO.TakenResourcesPortion) / buildingPlaceholder.ValueRO.RequiredResources;
+            uiRef.Value.Value.BuildingProgressPercent = (buildingPlaceholder.ValueRO.TakenResources + buildingPlaceholder.ValueRO.TakenResourcesPortion) / buildingPlaceholder.ValueRO.RequiredResources;
         }
 
         foreach (var (uiRef, transporter) in
             SystemAPI.Query<EntityInfoUIReference, RefRO<Transporter>>())
         {
-            uiRef.Value.TransporterLoadPercent = (float)transporter.ValueRO.CurrentLoad / (float)Transporter.Capacity;
-            uiRef.Value.TransporterProgressPercent = transporter.ValueRO.LoadProgress;
+            uiRef.Value.Value.TransporterLoadPercent = (float)transporter.ValueRO.CurrentLoad / (float)Transporter.Capacity;
+            uiRef.Value.Value.TransporterProgressPercent = transporter.ValueRO.LoadProgress;
         }
 
         foreach (var (uiRef, extractor) in
             SystemAPI.Query<EntityInfoUIReference, RefRO<Extractor>>())
         {
-            uiRef.Value.ExtractorProgressPercent = extractor.ValueRO.ExtractProgress;
+            uiRef.Value.Value.ExtractorProgressPercent = extractor.ValueRO.ExtractProgress;
         }
 
         foreach (var (uiRef, transform) in
             SystemAPI.Query<EntityInfoUIReference, RefRO<LocalTransform>>())
         {
-            uiRef.Value.Position = transform.ValueRO.Position;
-            uiRef.Value.Rotation = transform.ValueRO.Rotation;
+            uiRef.Value.Value.Position = transform.ValueRO.Position;
+            uiRef.Value.Value.Rotation = transform.ValueRO.Rotation;
         }
 
         foreach (var (uiRef, unitTeam, selectable) in
             SystemAPI.Query<EntityInfoUIReference, RefRO<UnitTeam>, RefRO<SelectableUnit>>())
         {
-            uiRef.Value.SelectionStatus = selectable.ValueRO.Status;
-            uiRef.Value.Team = unitTeam.ValueRO.Team;
-            uiRef.Value.gameObject.SetActive(selectable.ValueRO.Status != SelectionStatus.None);
+            uiRef.Value.Value.SelectionStatus = selectable.ValueRO.Status;
+            uiRef.Value.Value.Team = unitTeam.ValueRO.Team;
+            uiRef.Value.Value.gameObject.SetActive(selectable.ValueRO.Status != SelectionStatus.None);
         }
 
         foreach (var (uiRef, entity) in
@@ -126,7 +126,7 @@ public partial class EntityInfoUISystemClient : SystemBase
             using Unity.Profiling.ProfilerMarker.AutoScope _ = __destroyUI.Auto();
 #endif
 
-            Object.Destroy(uiRef.Value.gameObject);
+            Object.Destroy(uiRef.Value.Value.gameObject);
             if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
             commandBuffer.RemoveComponent<EntityInfoUIReference>(entity);
         }

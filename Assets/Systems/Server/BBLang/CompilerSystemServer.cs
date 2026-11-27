@@ -8,17 +8,19 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using LanguageCore;
-using LanguageCore.Bytecode.Generator;
-using LanguageCore.Compiler;
-using LanguageCore.Parser;
-using LanguageCore.Parser.Statements;
-using LanguageCore.Runtime;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
 using Unity.Profiling;
+using Vibrissa;
+using Vibrissa.Compiler;
+using Vibrissa.Generators.Bytecode;
+using Vibrissa.Parsing;
+using Vibrissa.Parsing.AST;
+using Vibrissa.Runtime.Bytecode;
+using Vibrissa.Runtime.Debug;
+using Vibrissa.Source;
 
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
 public partial class CompilerSystemServer : SystemBase
@@ -282,12 +284,12 @@ public partial class CompilerSystemServer : SystemBase
     public static unsafe ImmutableArray<UserDefinedAttribute> GetUserAttributes()
     {
         return ImmutableArray.Create(
-            UserDefinedAttribute.Create<CompiledStruct>("UnitCommand", ImmutableArray.Create(LiteralType.Integer, LiteralType.String), CanUseOn.Struct, static (CompiledStruct context, AttributeUsage attribute, [NotNullWhen(false)] out PossibleDiagnostic? error) =>
+            UserDefinedAttribute.Create<CompiledStruct>("UnitCommand", ImmutableArray.Create(LiteralType.Integer, LiteralType.String), AttributeScope.Struct, static (CompiledStruct context, AttributeDecorator attribute, [NotNullWhen(false)] out PossibleDiagnostic? error) =>
             {
                 error = null;
                 return true;
             }),
-            UserDefinedAttribute.Create<CompiledField>("Context", ImmutableArray.Create(LiteralType.String), CanUseOn.Field, static (CompiledField field, AttributeUsage attribute, [NotNullWhen(false)] out PossibleDiagnostic? error) =>
+            UserDefinedAttribute.Create<CompiledField>("Context", ImmutableArray.Create(LiteralType.String), AttributeScope.Field, static (CompiledField field, AttributeDecorator attribute, [NotNullWhen(false)] out PossibleDiagnostic? error) =>
             {
                 if (!field.Context.Attributes.TryGetAttribute("UnitCommand", out _))
                 {
@@ -514,7 +516,7 @@ public partial class CompilerSystemServer : SystemBase
                 List<UnitCommandDefinition> commandDefinitions = new();
                 foreach (CompiledStruct @struct in source.Compiled.Structs)
                 {
-                    if (!@struct.Definition.Attributes.TryGetAttribute("UnitCommand", out AttributeUsage? structAttribute))
+                    if (!@struct.Definition.Attributes.TryGetAttribute("UnitCommand", out AttributeDecorator? structAttribute))
                     { continue; }
 
                     if (structAttribute.Parameters[0] is not IntLiteralExpression idArgument) continue;
@@ -525,7 +527,7 @@ public partial class CompilerSystemServer : SystemBase
 
                     foreach (CompiledField field in @struct.Fields)
                     {
-                        if (!field.Definition.Attributes.TryGetAttribute("Context", out AttributeUsage? attribute)) continue;
+                        if (!field.Definition.Attributes.TryGetAttribute("Context", out AttributeDecorator? attribute)) continue;
                         if (attribute.Parameters[0] is not StringLiteralExpression stringLiteral) continue;
                         switch (stringLiteral.Value)
                         {

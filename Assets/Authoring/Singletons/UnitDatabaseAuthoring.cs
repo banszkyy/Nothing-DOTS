@@ -20,7 +20,7 @@ class UnitDatabaseAuthoring : MonoBehaviour
                 {
                     Prefab = GetEntity(item.Prefab, TransformUsageFlags.Dynamic),
                     Name = item.Prefab.name,
-                    ProductionTime = item.ProductionTime,
+                    RateMultiplier = item.RateMultiplier,
                     RequiredResources = item.RequiredResources,
                     RequiredResearch =
                         item.RequiredResearch != null

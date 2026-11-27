@@ -187,15 +187,18 @@ while (true) {
             BuilderTurret.target_rotation = 0f;
             BuilderTurret.target_angle = 0f;
         }
-    }
 
-    if (currentDestination.x != 0f &&
-        currentDestination.y != 0f)
-    {
-        move_to(currentDestination.x, currentDestination.y);
-    }
-    else
-    {
-        stop_moving();
+        if (currentDestination.x != 0f &&
+            currentDestination.y != 0f)
+        {
+            if (move_to(currentDestination.x, currentDestination.y))
+            {
+                currentDestination = new float3;
+            }
+        }
+        else
+        {
+            stop_moving();
+        }
     }
 }
