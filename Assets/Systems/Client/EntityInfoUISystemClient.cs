@@ -40,7 +40,7 @@ public partial class EntityInfoUISystemClient : SystemBase
             using Unity.Profiling.ProfilerMarker.AutoScope _ = __instantiateUI.Auto();
 #endif
 
-            GameObject uiPrefab = SystemAPI.GetSingleton<UIPrefabs>().EntityInfo;
+            GameObject uiPrefab = SystemAPI.GetSingleton<UIPrefabs>().EntityInfo.Value;
             float3 spawnPosition = transform.ValueRO.Position;
             GameObject newUi = Object.Instantiate(uiPrefab, spawnPosition, Quaternion.identity, _canvas);
             EntityInfoUI comp = newUi.GetComponent<EntityInfoUI>();

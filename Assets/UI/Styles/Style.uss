@@ -1,28 +1,28 @@
 :root {
-    --error: #ff3f19;
-    --warning: #ff951c;
-    --success: #45ff7a;
-    --info: #2ea9e7;
-    --foregroundPrimary: #e0def4;
-    --foregroundSecondary: #908caa;
-    --windowBackground: #000;
-    --windowBorder: #777;
-    --windowTitle: #999;
-    --widgetBackground: #000;
-    --widgetBorder: #000;
-    --unfocusedBackground: #000;
-    --unfocusedBorder: #444;
-    --focusedBackground: #000;
-    --focusedForeground: #fff;
-    --focusedBorder: #fff;
-    --hoverBackground: #fff;
-    --hoverForeground: #000;
-    --hoverBorder: #fff;
-    --activeBackground: #000;
-    --activeForeground: #fff;
-    --activeBorder: #fff;
-    --selectionColor: #8888;
-    -unity-font-definition: url("project://database/Assets/UI/Fonts/UbuntuNerdFont-Regular.ttf?fileID=12800000&guid=6543d423e60b6f58e8760292a8f19e0e&type=3#UbuntuNerdFont-Regular");
+    --error: rgb(255, 63, 25);
+    --warning: rgb(255, 149, 28);
+    --success: rgb(69, 255, 122);
+    --info: rgb(46, 169, 231);
+    --foregroundPrimary: rgb(224, 222, 244);
+    --foregroundSecondary: rgb(144, 140, 170);
+    --windowBackground: rgb(0, 0, 0);
+    --windowBorder: rgb(119, 119, 119);
+    --windowTitle: rgb(153, 153, 153);
+    --widgetBackground: rgb(0, 0, 0);
+    --widgetBorder: rgb(0, 0, 0);
+    --unfocusedBackground: rgb(0, 0, 0);
+    --unfocusedBorder: rgb(68, 68, 68);
+    --focusedBackground: rgb(0, 0, 0);
+    --focusedForeground: rgb(255, 255, 255);
+    --focusedBorder: rgb(255, 255, 255);
+    --hoverBackground: rgb(255, 255, 255);
+    --hoverForeground: rgb(0, 0, 0);
+    --hoverBorder: rgb(255, 255, 255);
+    --activeBackground: rgb(0, 0, 0);
+    --activeForeground: rgb(255, 255, 255);
+    --activeBorder: rgb(255, 255, 255);
+    --selectionColor: rgba(136, 136, 136, 0.533);
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/UbuntuMono/UbuntuMonoNerdFontMono-Bold.ttf?fileID=12800000&guid=b614c4a99cbd1d5e8876ff7e00e9b12d&type=3#UbuntuMonoNerdFontMono-Bold");
 }
 
 .panel {
@@ -56,7 +56,7 @@
     border-radius: 2px;
 }
 
-Label { 
+Label {
     color: var(--foregroundPrimary);
 }
 

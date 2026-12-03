@@ -274,35 +274,14 @@ unsafe partial struct CollisionSystem : ISystem
 
         //DebugEx.DrawLine(a->Position, a->Position + normal, Color.Lerp(Color.magenta, Color.white, 0.5f), 0.1f);
 
+        float wA = aCollider.IsStatic ? 0f : 1f;
+        float wB = bCollider.IsStatic ? 0f : 1f;
+
         normal.y = 0f;
-        float displaceVelocity = math.clamp(depth, 0f, SystemAPI.Time.DeltaTime);
+        float correction = math.min(depth, SystemAPI.Time.DeltaTime);
 
-        if (aCollider.IsStatic)
-        {
-            if (!skipB)
-            {
-                float3 displaceB = normal * -displaceVelocity;
-
-                bCollider.ResolvedOffset += displaceB;
-            }
-        }
-        else if (bCollider.IsStatic)
-        {
-            float3 displaceA = normal * depth;
-
-            aCollider.ResolvedOffset += displaceA;
-        }
-        else
-        {
-            float3 displaceA = normal * (displaceVelocity * +0.5f);
-            float3 displaceB = normal * (displaceVelocity * -0.5f);
-
-            aCollider.ResolvedOffset += displaceA;
-
-            if (!skipB)
-            {
-                bCollider.ResolvedOffset += displaceB;
-            }
-        }
+        float3 push = normal * (correction / (wA + wB));
+        aCollider.ResolvedOffset += push * wA;
+        if (!skipB) bCollider.ResolvedOffset -= push * wB;
     }
 }

@@ -71,7 +71,7 @@ partial class ProcessorScreenSystemClient : SystemBase
             {
                 if (Prefab == null)
                 {
-                    Prefab = SystemAPI.GetSingleton<ProcessorScreenOptions>().ScreenPrefab;
+                    Prefab = SystemAPI.GetSingleton<ProcessorScreenOptions>().ScreenPrefab.Value;
                     if (Prefab == null)
                     {
                         throw new System.NullReferenceException($"ProcessorScreenOptions.ScreenPrefab is null");

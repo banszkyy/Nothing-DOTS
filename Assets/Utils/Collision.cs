@@ -7,85 +7,97 @@ public static class Collision
 {
     #region With normals
 
-    static bool CircleAABBIntersect(
-        in float3 sphereOrigin, float sphereRadius,
-        in float3 aabbOrigin, in AABB aabb,
-        out float3 normal, out float depth
-    )
+    static bool Intersect_SphereAABB(
+    in float3 center, float radius,
+    in float3 boxMin, in float3 boxMax,
+    out float3 normal, out float depth)
     {
+        normal = default;
         depth = default;
-        float3 closestPoint = math.clamp(sphereOrigin, aabb.Min + aabbOrigin, aabb.Max + aabbOrigin);
-        if (closestPoint.Equals(sphereOrigin)) closestPoint = aabb.Center.x + aabbOrigin.x;
-        normal = sphereOrigin - closestPoint;
 
-        float distanceSquared = math.lengthsq(normal);
-        if (distanceSquared >= sphereRadius * sphereRadius)
-        { return false; }
+        float3 d = center - math.clamp(center, boxMin, boxMax);
+        float reachSq = radius * radius - d.y * d.y;
+        if (reachSq <= 0f) return false;
 
-        if (distanceSquared == 0f)
-        { return false; }
+        float reach = math.sqrt(reachSq);
+        float distSq = math.lengthsq(d.xz);
+        float2 n;
 
-        float distance = math.sqrt(distanceSquared);
+        if (distSq > 1e-12f)
+        {
+            if (distSq >= reachSq) return false;
+            float dist = math.sqrt(distSq);
+            n = d.xz / dist;
+            depth = reach - dist;
+        }
+        else
+        {
+            // center is within the XZ footprint: exit through the nearest side
+            float2 toMin = center.xz - boxMin.xz;
+            float2 toMax = boxMax.xz - center.xz;
+            float2 face = math.min(toMin, toMax);
+            float2 side = math.select(new float2(1f), new float2(-1f), toMin < toMax);
+            bool useX = face.x < face.y;
+            n = useX ? new float2(side.x, 0f) : new float2(0f, side.y);
+            depth = math.cmin(face) + reach;
+        }
 
-        normal /= distance;
-        depth = math.abs(sphereRadius - distance);
+        normal = new float3(n.x, 0f, n.y);
         return true;
     }
 
-    static bool CircleCircleIntersect(
+    static bool Intersect_SphereSphere(
         in float3 originA, float radiusA,
         in float3 originB, float radiusB,
         out float3 normal, out float depth
     )
     {
-        depth = default;
-        normal = originA - originB;
-
-        float distance = math.length(normal);
-        if (distance == 0f) return false;
-
-        float radii = radiusA + radiusB;
-
-        if (distance > radii) return false;
-
-        normal /= distance;
-        depth = math.abs(radii - distance);
-        return true;
-    }
-
-    static bool AABBAABBIntersect(
-        in float3 originA, in AABB a,
-        in float3 originB, in AABB b,
-        out float3 normal, out float depth
-    )
-    {
-        AABB _a = a;
-        AABB _b = b;
-
-        _a.Center += originA;
-        _b.Center += originB;
-
         normal = default;
         depth = default;
 
-        if (
-            _a.Min.x <= _b.Max.x &&
-            _a.Max.x >= _b.Min.x &&
+        float3 d = originA - originB;
+        float radii = radiusA + radiusB;
+        float reachSq = radii * radii - d.y * d.y;
+        if (reachSq <= 0f) return false;
 
-            _a.Min.y <= _b.Max.y &&
-            _a.Max.y >= _b.Min.y &&
+        float distSq = math.lengthsq(d.xz);
+        if (distSq >= reachSq) return false;
 
-            _a.Min.z <= _b.Max.z &&
-            _a.Max.z >= _b.Min.z
-        )
+        float dist = math.sqrt(distSq);
+        float2 n = dist > 1e-6f ? d.xz / dist : new float2(1f, 0f);
+
+        normal = new float3(n.x, 0f, n.y);
+        depth = math.sqrt(reachSq) - dist;
+        return true;
+    }
+
+    static bool Intersect_AABBAABB(
+    in float3 originA, in AABB a,
+    in float3 originB, in AABB b,
+    out float3 normal, out float depth)
+    {
+        normal = default;
+        depth = default;
+
+        // distance A must travel along -axis / +axis to separate
+        float3 pushNeg = (originA + a.Max) - (originB + b.Min);
+        float3 pushPos = (originB + b.Max) - (originA + a.Min);
+        float3 overlap = math.min(pushNeg, pushPos);
+        if (math.any(overlap <= 0f)) return false;
+
+        float3 side = math.select(new float3(-1f), new float3(1f), pushPos < pushNeg);
+
+        if (overlap.x < overlap.z)
         {
-            // float dx = Math.Min(a.Max.x - b.Min.x, b.Max.x - a.Min.x);
-            // float dy = Math.Min(a.Max.y - b.Min.y, b.Max.y - a.Min.y);
-            // float dz = Math.Min(a.Max.z - b.Min.z, b.Max.z - a.Min.z);
-            return true;
+            normal.x = side.x;
+            depth = overlap.x;
         }
-
-        return false;
+        else
+        {
+            normal.z = side.z;
+            depth = overlap.z;
+        }
+        return true;
     }
 
     public static bool Intersect(
@@ -97,7 +109,7 @@ public static class Collision
         if (a.Type == ColliderType.Sphere &&
             b.Type == ColliderType.Sphere)
         {
-            return CircleCircleIntersect(
+            return Intersect_SphereSphere(
                 positionA + a.Sphere.Offset + a.ResolvedOffset, a.Sphere.Radius,
                 positionB + b.Sphere.Offset + b.ResolvedOffset, b.Sphere.Radius,
                 out normal, out depth
@@ -106,25 +118,27 @@ public static class Collision
         else if (a.Type == ColliderType.Sphere &&
                  b.Type == ColliderType.AABB)
         {
-            return CircleAABBIntersect(
+            float3 boxOrigin = positionB + b.ResolvedOffset;
+            return Intersect_SphereAABB(
                 positionA + a.Sphere.Offset + a.ResolvedOffset, a.Sphere.Radius,
-                positionB + b.ResolvedOffset, b.AABB.AABB,
-                out normal, out depth
-            );
+                boxOrigin + b.AABB.AABB.Min, boxOrigin + b.AABB.AABB.Max,
+                out normal, out depth);
         }
         else if (a.Type == ColliderType.AABB &&
                  b.Type == ColliderType.Sphere)
         {
-            return CircleAABBIntersect(
+            float3 boxOrigin = positionA + a.ResolvedOffset;
+            bool hit = Intersect_SphereAABB(
                 positionB + b.Sphere.Offset + b.ResolvedOffset, b.Sphere.Radius,
-                positionA + a.ResolvedOffset, a.AABB.AABB,
-                out normal, out depth
-            );
+                boxOrigin + a.AABB.AABB.Min, boxOrigin + a.AABB.AABB.Max,
+                out normal, out depth);
+            normal = -normal;
+            return hit;
         }
         else if (a.Type == ColliderType.AABB &&
                  b.Type == ColliderType.AABB)
         {
-            return AABBAABBIntersect(
+            return Intersect_AABBAABB(
                 positionA + a.ResolvedOffset, a.AABB.AABB,
                 positionB + b.ResolvedOffset, b.AABB.AABB,
                 out normal, out depth

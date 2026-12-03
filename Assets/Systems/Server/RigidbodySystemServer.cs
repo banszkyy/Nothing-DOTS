@@ -37,10 +37,9 @@ partial struct RigidbodySystemServer : ISystem
                     }
 
                     if (transform.ValueRW.Position.y <= h + sphere.Radius + 0.05f &&
-                        math.lengthsq(rigidbody.ValueRW.Velocity) < 0.2f * 0.2f)
+                        rigidbody.ValueRW.Velocity.y < 0.01f)
                     {
                         transform.ValueRW.Position.y = h + sphere.Radius;
-                        break;
                     }
 
                     transform.ValueRW.Position += rigidbody.ValueRO.Velocity * SystemAPI.Time.DeltaTime;
@@ -57,6 +56,7 @@ partial struct RigidbodySystemServer : ISystem
                         rigidbody.ValueRW.Velocity -= rigidbody.ValueRW.Velocity * (0.01f * SystemAPI.Time.DeltaTime);
                     }
 
+                    DebugEx.DrawSphere(transform.ValueRO.Position, sphere.Radius, Color.white);
                     break;
                 }
                 case ColliderType.AABB:
@@ -71,11 +71,10 @@ partial struct RigidbodySystemServer : ISystem
                     }
 
                     if (transform.ValueRW.Position.y <= h + height + 0.05f &&
-                        math.lengthsq(rigidbody.ValueRW.Velocity) < 0.2f * 0.2f)
+                        rigidbody.ValueRW.Velocity.y < 0.01f)
                     {
                         transform.ValueRW.Position.y = h + height;
                         TerrainCollisionSystemServer.AlignPreserveYawExact(ref transform.ValueRW.Rotation, normal);
-                        break;
                     }
 
                     transform.ValueRW.Position += rigidbody.ValueRO.Velocity * SystemAPI.Time.DeltaTime;
@@ -92,6 +91,7 @@ partial struct RigidbodySystemServer : ISystem
                         rigidbody.ValueRW.Velocity -= rigidbody.ValueRW.Velocity * (0.01f * SystemAPI.Time.DeltaTime);
                     }
 
+                    DebugEx.DrawBox(transform.ValueRO.Position, aabb.AABB.Extents, Color.white);
                     break;
                 }
                 default: throw new UnreachableException();

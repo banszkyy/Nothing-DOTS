@@ -23,9 +23,6 @@ class AllPrefabs : ScriptableObject
     [SerializeField, NotNull] public GameObject? PlayerPrefab = default;
     [SerializeField, NotNull] public GameObject? VirtualPlayerPrefab = default;
 
-    [Header("Items")]
-    [SerializeField, NotNull] public GameObject? Resource = default;
-
     [Header("Startkit")]
     [SerializeField, NotNull] public BuildingPrefab? PlayerInterface = default;
     [SerializeField, NotNull] public UnitPrefab? Builder = default;

@@ -22,67 +22,55 @@ partial struct ExtractorProcessorSystemServer : ISystem
         PausableTime t = SystemAPI.GetSingleton<PausableTime>();
         if (t.IsPaused) return;
 
-        PrefabDatabase prefabDatabase = SystemAPI.GetSingleton<PrefabDatabase>();
-        EntityCommandBuffer commandBuffer = default;
-
-        foreach (var (processor, memory, extractor, transform) in
-            SystemAPI.Query<RefRW<Processor>, DynamicBuffer<ProcessorMemoryBuffer>, RefRW<Extractor>, RefRO<LocalTransform>>())
+        foreach (var (processor, memory, extractor, transform, unitTeam) in
+            SystemAPI.Query<RefRW<Processor>, DynamicBuffer<ProcessorMemoryBuffer>, RefRW<Extractor>, RefRO<LocalTransform>, RefRO<UnitTeam>>())
         {
             ref MappedMemory mapped = ref ProcessorSystemServer.MappedMemory(memory);
 
-            if (mapped.Extractor.InputExtract != 0)
+            if (extractor.ValueRO.ResourceNode == Entity.Null || !SystemAPI.Exists(extractor.ValueRO.ResourceNode))
             {
-                mapped.Extractor.InputExtract = 0;
+                extractor.ValueRW.ResourceNode = Entity.Null;
 
-                foreach (var resourceNodeTransform in
+                foreach (var (resourceNodeTransform, resourceNode) in
                     SystemAPI.Query<RefRO<LocalTransform>>()
-                    .WithAll<ResourceNode>())
+                        .WithAll<ResourceNode>()
+                        .WithEntityAccess())
                 {
                     float distanceSq = math.distancesq(resourceNodeTransform.ValueRO.Position, transform.ValueRO.Position);
                     if (distanceSq > Extractor.ExtractRadius * Extractor.ExtractRadius) continue;
 
-                    DebugEx.DrawLine(transform.ValueRO.Position, resourceNodeTransform.ValueRO.Position, Color.green, .1f);
-
-                    extractor.ValueRW.ExtractProgress += Extractor.ExtractSpeed * SystemAPI.Time.DeltaTime;
-
-                    if (extractor.ValueRO.ExtractProgress < 1f) continue;
-                    extractor.ValueRW.ExtractProgress--;
-
-                    bool extracted = false;
-
-                    foreach (var (resource, resourceTransform) in
-                        SystemAPI.Query<RefRW<Resource>, RefRO<LocalToWorld>>())
-                    {
-                        distanceSq = math.distancesq(resourceTransform.ValueRO.Position, transform.ValueRO.Position);
-                        if (distanceSq > Extractor.ExtractRadius * Extractor.ExtractRadius) continue;
-                        if (resource.ValueRO.Amount >= Resource.Capacity) continue;
-                        resource.ValueRW.Amount++;
-                        extracted = true;
-                        DebugEx.DrawLine(transform.ValueRO.Position, resourceTransform.ValueRO.Position, Color.cyan, .1f);
-                        break;
-                    }
-
-                    if (!extracted)
-                    {
-                        if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
-
-                        Entity newResource = commandBuffer.Instantiate(prefabDatabase.Resource);
-                        commandBuffer.SetComponent<Resource>(newResource, new()
-                        {
-                            Amount = 1,
-                        });
-                        commandBuffer.SetComponent<LocalTransform>(newResource, LocalTransform.FromPosition(transform.ValueRO.TransformPoint(extractor.ValueRO.ExtractPoint)));
-                        float3 velocity = _random.NextFloat3Direction() * 0.5f;
-                        velocity.y = _random.NextFloat(2f, 5f);
-                        commandBuffer.SetComponent<Rigidbody>(newResource, new()
-                        {
-                            Velocity = velocity,
-                        });
-                        DebugEx.DrawLine(transform.ValueRO.Position, transform.ValueRO.Position + new float3(0f, 0f, 2f), Color.blue, 1f);
-                    }
-
+                    extractor.ValueRW.ResourceNode = resourceNode;
                     break;
                 }
+            }
+
+            if (extractor.ValueRO.ResourceNode == Entity.Null)
+            {
+                continue;
+            }
+
+            extractor.ValueRW.ExtractProgress += Extractor.ExtractSpeed * SystemAPI.Time.DeltaTime;
+
+            if (extractor.ValueRO.ExtractProgress < 1f) continue;
+            extractor.ValueRW.ExtractProgress--;
+
+            RefRW<Player> player = default;
+
+            foreach (var _player in
+                SystemAPI.Query<RefRW<Player>>())
+            {
+                if (_player.ValueRO.Team != unitTeam.ValueRO.Team) continue;
+                player = _player;
+                break;
+            }
+
+            if (player.IsValid)
+            {
+                player.ValueRW.Resources++;
+            }
+            else
+            {
+                Debug.LogError(string.Format($"{DebugEx.ServerPrefix} Failed to deposit resource: No player found im team {{0}}", unitTeam.ValueRO.Team));
             }
         }
     }

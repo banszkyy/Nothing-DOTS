@@ -748,7 +748,7 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
             e.AddToClassList("heap-block-free");
             e.style.flexBasis = new StyleLength(new Length(internals * 100f / totalMemory, LengthUnit.Percent));
 
-            l.text = $"{stackTotalMemory}";
+            l.text = $"{internals}";
         }
 
         if (stackTotalMemory > 0)

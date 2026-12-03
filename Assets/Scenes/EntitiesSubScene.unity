@@ -606,9 +606,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Prefabs:
-  - Quantity: {x: 5, y: 20}
+  - Quantity: {x: 12, y: 92}
     Prefab: {fileID: 1287691938842737703, guid: b686aecd0774a0eb98551c108a20bb36, type: 3}
-  - Quantity: {x: 1, y: 10}
+  - Quantity: {x: 41, y: 83}
     Prefab: {fileID: 5149663897553547423, guid: c1c816a40b9670446ae86e279d6c0e8f, type: 3}
 --- !u!1 &1025330176
 GameObject:
@@ -1338,14 +1338,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6dae87aa9bd063ca99864d6ad31aaeec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Materials:
-  - {fileID: 2100000, guid: da9f92d5d3c71417eb7a9a5ac51436d9, type: 2}
-  - {fileID: 2100000, guid: 1a3a0be045ab4f09490dda6c8f50b811, type: 2}
-  - {fileID: 2100000, guid: 2fe71e9d468beb93e824ead0fba2c64f, type: 2}
-  - {fileID: 2100000, guid: 747ab9c9e4e123a9f844d4a1af666c47, type: 2}
-  - {fileID: 2100000, guid: d670c83df74c310f58fb1b33e7205975, type: 2}
-  - {fileID: 2100000, guid: c58c8f774a8c80e74bbc3e0f057b38df, type: 2}
-  - {fileID: 2100000, guid: 3848308bb085981c9a8d37c39a3d26a4, type: 2}
+  M001: {fileID: 2100000, guid: da9f92d5d3c71417eb7a9a5ac51436d9, type: 2}
+  M010: {fileID: 2100000, guid: 1a3a0be045ab4f09490dda6c8f50b811, type: 2}
+  M011: {fileID: 2100000, guid: 2fe71e9d468beb93e824ead0fba2c64f, type: 2}
+  M100: {fileID: 2100000, guid: 747ab9c9e4e123a9f844d4a1af666c47, type: 2}
+  M101: {fileID: 2100000, guid: d670c83df74c310f58fb1b33e7205975, type: 2}
+  M110: {fileID: 2100000, guid: c58c8f774a8c80e74bbc3e0f057b38df, type: 2}
+  M111: {fileID: 2100000, guid: 3848308bb085981c9a8d37c39a3d26a4, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

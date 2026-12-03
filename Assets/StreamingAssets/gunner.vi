@@ -116,7 +116,7 @@ while (true) {
                             dst = req.src,
                         },
                     };
-                    wsend(&res, res.Length);
+                    wsend(&res, res.length());
                 }
             } else if (buffer[o] == (byte)Header.Ping) {
                 Ping* req = &buffer[o] as Ping*;
@@ -131,7 +131,7 @@ while (true) {
                             dst = req.src,
                         },
                     };
-                    wsend(&res, res.Length, serverLastDirection, 8);
+                    wsend(&res, res.length(), serverLastDirection, 8);
                 }
             } else if (buffer[o] == (byte)Header.Pong) {
                 Pong* req = &buffer[o] as Pong*;
@@ -190,7 +190,7 @@ while (true) {
                 id = id,
             },
         };
-        wsend(&req, req.Length);
+        wsend(&req, req.length());
         addressRequestedAt = time();
     }
 

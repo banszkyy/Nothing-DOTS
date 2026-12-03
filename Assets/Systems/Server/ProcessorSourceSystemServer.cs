@@ -196,7 +196,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     DisposeProcessorResources(World.Unmanaged, processorEntity);
                     processor.ValueRW.Source.Code = default;
                 }
-                processor.ValueRW.Source.IsError = false;
+                processor.ValueRW.Source.Status = ProcessorSourceStatus.None;
                 continue;
             }
 
@@ -211,7 +211,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Disposing instructions (new source made)");
                     processor.ValueRW.Source.Code = default;
                 }
-                processor.ValueRW.Source.IsError = false;
+                processor.ValueRW.Source.Status = ProcessorSourceStatus.None;
                 continue;
             }
 
@@ -223,7 +223,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Disposing instructions (source has no instructions)");
                     processor.ValueRW.Source.Code = default;
                 }
-                processor.ValueRW.Source.IsError = !source.IsSuccess;
+                processor.ValueRW.Source.Status = source.IsSuccess ? ProcessorSourceStatus.Ok : source.Status == CompilationStatus.Done ? ProcessorSourceStatus.Error : ProcessorSourceStatus.Loading;
                 continue;
             }
 
@@ -243,7 +243,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                 processor.ValueRW.Source.Code = source.Code.Value.AsUnsafe().AsReadOnly();
                 processor.ValueRW.Source.GeneratedFunctions = source.GeneratedFunctions?.AsUnsafe() ?? default;
                 processor.ValueRW.Source.UnitCommandDefinitions = source.UnitCommandDefinitions?.AsUnsafe().AsReadOnly() ?? default;
-                processor.ValueRW.Source.IsError = !source.IsSuccess;
+                processor.ValueRW.Source.Status = source.IsSuccess ? ProcessorSourceStatus.Ok : ProcessorSourceStatus.Error;
 
                 continue;
             }
@@ -256,7 +256,7 @@ partial class ProcessorSourceSystemServer : SystemBase
                     if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Disposing instructions (source has errors)");
                     processor.ValueRW.Source.Code = default;
                 }
-                processor.ValueRW.Source.IsError = true;
+                processor.ValueRW.Source.Status = ProcessorSourceStatus.Error;
             }
         }
     }

@@ -418,16 +418,6 @@ static class SaveManager
                     v.Health = reader.ReadFloat();
                 }
             ),
-            TypeSerializer.ForComponent<Resource>(
-                (writer, v) =>
-                {
-                    writer.Write(v.Amount);
-                },
-                (BinaryReader reader, ref Resource v) =>
-                {
-                    v.Amount = reader.ReadInt();
-                }
-            ),
             TypeSerializer.ForComponentSimple<BuildingPlaceholder>(
                 (writer, v) =>
                 {

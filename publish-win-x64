@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+rm -rf ./Build/win-x64
+mkdir ./Build/win-x64
+unity build --target StandaloneWindows64 --output-path ./Build/win-x64/meow
+
+cd Build
+zip -r win-x64.zip win-x64/
+cd ..

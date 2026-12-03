@@ -115,10 +115,18 @@ struct UnitAttributesPack
     public UnsafeList<byte>.ReadOnly Data;
 }
 
+enum ProcessorSourceStatus : byte
+{
+    None,
+    Error,
+    Loading,
+    Ok,
+}
+
 [ChunkSerializable]
 struct ProcessorSource : IEquatable<ProcessorSource>
 {
-    public bool IsError;
+    public ProcessorSourceStatus Status;
     public UnsafeList<Instruction>.ReadOnly Code;
     public UnsafeList<UnitCommandDefinition>.ReadOnly UnitCommandDefinitions;
     public UnsafeList<ExternalFunctionScopedSync> GeneratedFunctions;

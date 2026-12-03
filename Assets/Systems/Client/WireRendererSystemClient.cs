@@ -300,7 +300,7 @@ public partial class WireRendererSystemClient : SystemBase
                 if (!_lines.TryGetValue(wireId, out LineRenderer? line) || line == null)
                 {
                     line = _lines[wireId] = LinesPool.Get();
-                    line.material = isPlaceholder ? Settings.PlaceholderMaterial : Settings.Material;
+                    line.material = isPlaceholder ? Settings.PlaceholderMaterial.Value : Settings.Material.Value;
                 }
 
                 Vector3[] points = GenerateWire(startPosition, endPosition);

@@ -10,6 +10,8 @@ using Unity.Transforms;
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
 public partial struct BuildingSystemServer : ISystem
 {
+    public const float MaxWireDistance = 12f;
+
     // TODO: burst compatibility
     //[BurstCompile]
     void ISystem.OnUpdate(ref SystemState state)
@@ -156,33 +158,74 @@ public partial struct BuildingSystemServer : ISystem
                 continue;
             }
 
+            int requestTeam = SystemAPI.GetComponent<Player>(requestPlayer).Team;
             EntityPortIdentifier connectorA = default;
             EntityPortIdentifier connectorB = default;
+            float3 positionA = default;
+            float3 positionB = default;
 
-            foreach (var (connectorGhost, connectorEntity) in SystemAPI.Query<RefRO<GhostInstance>>().WithAll<Connector>().WithEntityAccess()) // FIXME: team check
+            foreach (var (connector, connectorGhost, connectorTransform, connectorTeam, connectorEntity) in
+                SystemAPI.Query<RefRO<Connector>, RefRO<GhostInstance>, RefRO<LocalTransform>, RefRO<UnitTeam>>().WithEntityAccess())
             {
                 if (command.ValueRO.EntityA.Equals(connectorGhost.ValueRO))
                 {
+                    if (command.ValueRO.PortA < 0 || command.ValueRO.PortA >= connector.ValueRO.PortPositions.Length)
+                    {
+                        Debug.LogError($"{DebugEx.ServerPrefix} Failed to place wire: port out of range");
+                        goto bad;
+                    }
+
+                    if (requestTeam != connectorTeam.ValueRO.Team)
+                    {
+                        Debug.Log($"{DebugEx.ServerPrefix} Failed to place wire: team doesn't match");
+                        goto bad;
+                    }
+
                     connectorA = new EntityPortIdentifier(connectorEntity, command.ValueRO.PortA);
+                    positionA = connectorTransform.ValueRO.TransformPoint(connector.ValueRO.PortPositions[command.ValueRO.PortA]);
                     if (!connectorB.Equals(default)) break;
                 }
 
                 if (command.ValueRO.EntityB.Equals(connectorGhost.ValueRO))
                 {
+                    if (command.ValueRO.PortB < 0 || command.ValueRO.PortB >= connector.ValueRO.PortPositions.Length)
+                    {
+                        Debug.LogError($"{DebugEx.ServerPrefix} Failed to place wire: port out of range");
+                        goto bad;
+                    }
+
+                    if (requestTeam != connectorTeam.ValueRO.Team)
+                    {
+                        Debug.Log($"{DebugEx.ServerPrefix} Failed to place wire: team doesn't match");
+                        goto bad;
+                    }
+
                     connectorB = new EntityPortIdentifier(connectorEntity, command.ValueRO.PortB);
+                    positionB = connectorTransform.ValueRO.TransformPoint(connector.ValueRO.PortPositions[command.ValueRO.PortB]);
                     if (!connectorA.Equals(default)) break;
                 }
             }
 
+            goto good;
+        bad:
+            continue;
+        good:
+
             if (connectorA == default || connectorB == default)
             {
-                Debug.Log($"{DebugEx.ServerPrefix} Failed to place wire: connectors not found");
+                Debug.LogError($"{DebugEx.ServerPrefix} Failed to place wire: connectors not found");
                 continue;
             }
 
             if (connectorA == connectorB)
             {
                 Debug.Log($"{DebugEx.ServerPrefix} Failed to place wire: the ports are the same");
+                continue;
+            }
+
+            if (math.distancesq(positionA, positionB) > MaxWireDistance)
+            {
+                Debug.Log($"{DebugEx.ServerPrefix} Failed to place wire: too far away");
                 continue;
             }
 
@@ -501,7 +544,7 @@ public partial struct BuildingSystemServer : ISystem
                     SystemAPI.Query<RefRO<LocalTransform>>()
                     .WithAll<ResourceNode>())
                 {
-                    if (math.distance(resource.ValueRO.Position, position) < 5f)
+                    if (math.distancesq(resource.ValueRO.Position, position) < Extractor.ExtractRadius * Extractor.ExtractRadius)
                     {
                         goto ok;
                     }

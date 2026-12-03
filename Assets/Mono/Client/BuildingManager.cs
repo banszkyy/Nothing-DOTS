@@ -440,7 +440,7 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
                     LocalTransform connectorTransform = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetComponentData<LocalTransform>(connectorEntity);
                     endPosition = connectorTransform.TransformPoint(connector.PortPositions[port]);
 
-                    if (math.distance(SelectedPortPosition, endPosition) > 12f)
+                    if (math.distancesq(SelectedPortPosition, endPosition) > BuildingSystemServer.MaxWireDistance * BuildingSystemServer.MaxWireDistance)
                     {
                         isValid = false;
                     }
@@ -479,7 +479,7 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
         position.y = 0f;
 
         if (Input.GetKey(KeyCode.LeftControl))
-        { position = new Vector3(math.round(position.x), position.y, math.round(position.z)); }
+        { position = NiceGrid.Snap(position); }
 
         Vector3 v = BuildingHologram.transform.position - position;
         if (TerrainGenerator.Instance.TrySample(new float2(position.x, position.z), out float h, out float3 n))
@@ -509,7 +509,7 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
                 using var es = q.ToComponentDataArray<LocalTransform>(Allocator.Temp);
                 foreach (var resource in es)
                 {
-                    if (math.distance(resource.Position, position) < 5f)
+                    if (math.distancesq(resource.Position, position) < Extractor.ExtractRadius * Extractor.ExtractRadius)
                     {
                         goto ok;
                     }

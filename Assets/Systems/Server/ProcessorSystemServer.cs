@@ -652,7 +652,7 @@ unsafe partial struct ProcessorChunkJob : IJobChunk
             using ProfilerMarker.AutoScope _1 = __ProcessorJobOuter.Auto();
 #endif
 
-            if (processor.Source.IsError)
+            if (processor.Source.Status == ProcessorSourceStatus.Error)
             {
                 processor.StatusLED.Status = ProcessorStatus.Error;
                 continue;

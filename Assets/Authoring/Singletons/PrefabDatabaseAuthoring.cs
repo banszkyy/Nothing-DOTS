@@ -18,7 +18,6 @@ class PrefabDatabaseAuthoring : MonoBehaviour
                 VirtualPlayer = GetEntity(authoring.Prefabs.VirtualPlayerPrefab, TransformUsageFlags.Dynamic),
                 PlayerInterface = GetEntity(authoring.Prefabs.PlayerInterface.Prefab, TransformUsageFlags.Dynamic),
                 Builder = GetEntity(authoring.Prefabs.Builder.Prefab, TransformUsageFlags.Dynamic),
-                Resource = GetEntity(authoring.Prefabs.Resource, TransformUsageFlags.Dynamic),
             });
         }
     }

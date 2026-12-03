@@ -1,12 +1,12 @@
 .terminal Label {
-    background-color: #00000000;
+    background-color: rgba(0, 0, 0, 0);
     flex-basis: auto;
-    margin: 0px;
-    padding: 0px; 
+    margin: 0;
+    padding: 0;
     margin-bottom: -4px;
     font-size: 12px;
-    border-radius: 0px;
-    border-width: 0px;
+    border-radius: 0;
+    border-width: 0;
     -unity-paragraph-spacing: -24px;
     white-space: normal;
     -unity-text-align: lower-left;
@@ -28,10 +28,10 @@
     border-right-width: 0;
     border-bottom-width: 0;
     border-left-width: 0;
-    border-left-color: #00000000;
-    border-right-color: #00000000;
-    border-top-color: #00000000;
-    border-bottom-color: #00000000;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba(0, 0, 0, 0);
+    border-top-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(0, 0, 0, 0);
 }
 
 .diagnostics-item > .unity-foldout > Toggle {
@@ -73,14 +73,18 @@
 .heap-block {
     flex-grow: 1;
     flex-shrink: 1;
-    min-width: 4px;
+    min-width: 12px;
     margin: 2px;
-    padding: 0px;
+    padding: 0;
     border-top-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
     overflow: hidden;
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    border-bottom-right-radius: 2px;
+    border-bottom-left-radius: 2px;
 }
 
 .heap-block Label {
@@ -98,38 +102,38 @@
 }
 
 .heap-block.heap-block-used {
-    background-color: #444;
-    border-left-color: #444;
-    border-right-color: #444;
-    border-top-color: #444;
-    border-bottom-color: #444;
+    background-color: rgb(68, 68, 68);
+    border-left-color: rgb(68, 68, 68);
+    border-right-color: rgb(68, 68, 68);
+    border-top-color: rgb(68, 68, 68);
+    border-bottom-color: rgb(68, 68, 68);
 }
 
 .heap-block.heap-block-used Label {
-    color: #eee;
+    color: rgb(238, 238, 238);
 }
 
 .heap-block.heap-block-free {
-    border-left-color: #666;
-    border-right-color: #666;
-    border-top-color: #666;
-    border-bottom-color: #666;
+    border-left-color: rgb(102, 102, 102);
+    border-right-color: rgb(102, 102, 102);
+    border-top-color: rgb(102, 102, 102);
+    border-bottom-color: rgb(102, 102, 102);
 }
 
 .heap-block.heap-block-free Label {
-    color: #888;
+    color: rgb(136, 136, 136);
 }
 
 .heap-block.heap-block-stack {
-    background-color: #444;
-    border-left-color: #444;
-    border-right-color: #444;
-    border-top-color: #444;
-    border-bottom-color: #444;
+    background-color: rgb(68, 68, 68);
+    border-left-color: rgb(68, 68, 68);
+    border-right-color: rgb(68, 68, 68);
+    border-top-color: rgb(68, 68, 68);
+    border-bottom-color: rgb(68, 68, 68);
 }
 
 .heap-block.heap-block-stack Label {
-    color: #eee;
+    color: rgb(238, 238, 238);
 }
 
 #diagnostic-foldout > #unity-content {
@@ -137,11 +141,11 @@
 }
 
 #wrapper.overall-indicator-debugging {
-    border-color: #0091ff;
+    border-color: rgb(0, 145, 255);
 }
 
 #wrapper.overall-indicator-debugging #panel-status {
-    background-color: #0091ff;
+    background-color: rgb(0, 145, 255);
 }
 
 #wrapper.overall-indicator-halted {
@@ -166,5 +170,5 @@
 #wrapper.overall-indicator-halted #panel-status #label-status,
 #wrapper.overall-indicator-error #panel-status #icon-status,
 #wrapper.overall-indicator-error #panel-status #label-status {
-    color: #000000;
+    color: rgb(0, 0, 0);
 }

@@ -3,7 +3,6 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.NetCode;
 
-[BurstCompile]
 [WorldSystemFilter(WorldSystemFilterFlags.ClientSimulation | WorldSystemFilterFlags.LocalSimulation)]
 partial struct DebugLinesSystemClient : ISystem
 {
@@ -12,7 +11,6 @@ partial struct DebugLinesSystemClient : ISystem
 
     NativeArray<Entity>.ReadOnly Batches;
 
-    [BurstCompile]
     void ISystem.OnCreate(ref SystemState state)
     {
         state.RequireForUpdate<DebugLinesSettings>();
@@ -83,12 +81,14 @@ partial struct DebugLinesSystemClient : ISystem
 
     static NativeArray<Entity>.ReadOnly CreateBatches(EntityManager entityManager, DebugLinesSettings settings)
     {
-        NativeArray<Entity> _batches = new(settings.Materials.Length, Allocator.Persistent);
-        for (int i = 0; i < settings.Materials.Length; i++)
-        {
-            Segments.Core.Create(entityManager, out Entity v, settings.Materials[i]);
-            _batches[i] = v;
-        }
+        NativeArray<Entity> _batches = new(7, Allocator.Persistent);
+        Segments.Core.Create(entityManager, out _batches.RefOf(0), settings.M001.Value);
+        Segments.Core.Create(entityManager, out _batches.RefOf(1), settings.M010.Value);
+        Segments.Core.Create(entityManager, out _batches.RefOf(2), settings.M011.Value);
+        Segments.Core.Create(entityManager, out _batches.RefOf(3), settings.M100.Value);
+        Segments.Core.Create(entityManager, out _batches.RefOf(4), settings.M101.Value);
+        Segments.Core.Create(entityManager, out _batches.RefOf(5), settings.M110.Value);
+        Segments.Core.Create(entityManager, out _batches.RefOf(6), settings.M111.Value);
         return _batches.AsReadOnly();
     }
 

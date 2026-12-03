@@ -16,8 +16,10 @@ class ProcessorAuthoring : MonoBehaviour
     [SerializeField] GameObject? NetworkSendLED = default;
     [SerializeField] GameObject? CustomLED = default;
 
+#if UNITY_EDITOR
     [Header("Initialization")]
     [SerializeField] string? Script = default;
+#endif
 
     class Baker : Baker<ProcessorAuthoring>
     {

@@ -21,7 +21,7 @@ public partial struct PlayerPositionSystemClient : ISystem
     {
         if (CurrentPosition.Equals(SyncedPosition)) return;
 
-        if (state.WorldUnmanaged.GetSystem<PlayerSystemClient>().TryGetLocalPlayer(out RealPlayer e) && e.ConnectionState == PlayerConnectionState.Connected)
+        if (state.WorldUnmanaged.GetSystem<PlayerSystemClient>().TryGetLocalPlayer(state.WorldUnmanaged, out RealPlayer e) && e.ConnectionState == PlayerConnectionState.Connected)
         {
             EntityCommandBuffer commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(state.WorldUnmanaged);
             NetcodeUtils.CreateRPC(commandBuffer, state.WorldUnmanaged, new PlayerPositionSyncRpc()

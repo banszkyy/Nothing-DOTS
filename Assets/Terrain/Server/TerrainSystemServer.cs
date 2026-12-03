@@ -131,6 +131,7 @@ partial struct TerrainSystemServer : ISystem
                 int2 dataCoord = random.NextInt2(default, new int2(NumVertsPerLine - 1));
                 DataToWorld(dataCoord, out float2 randomPosition);
                 randomPosition += chunkOrigin + random.NextFloat2(new float2(-cellSize / 2, -cellSize / 2), new float2(cellSize / 2, cellSize / 2));
+                randomPosition = NiceGrid.Snap(randomPosition, 2) + new float2(1f, 1f);
                 float height = Sample(heightmap, randomPosition, chunkCoord, dataCoord);
                 float3 p = new(
                     randomPosition.x,

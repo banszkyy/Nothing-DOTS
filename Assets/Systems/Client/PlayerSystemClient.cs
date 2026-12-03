@@ -152,7 +152,7 @@ public partial struct PlayerSystemClient : ISystem
         }
     }
 
-    public bool TryGetLocalPlayer(ref SystemState state, out Player player)
+    bool TryGetLocalPlayer(ref SystemState state, out Player player)
     {
         if (state.WorldUnmanaged.IsLocal())
         {
@@ -177,12 +177,16 @@ public partial struct PlayerSystemClient : ISystem
         return false;
     }
 
-    public bool TryGetLocalPlayer(out Player player)
+    public bool TryGetLocalPlayer(out Player player) => TryGetLocalPlayer(ConnectionManager.ClientOrDefaultWorld.Unmanaged, out player);
+    public bool TryGetLocalPlayer(WorldUnmanaged world, out Player player)
     {
-        if (playersQ == default) playersQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(typeof(Player), typeof(RealPlayer));
-        if (connectionsQ == default) connectionsQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(typeof(NetworkId));
+        if (playersQ == default)
+        {
+            using EntityQueryBuilder b = new EntityQueryBuilder(Allocator.Temp).WithAllRW<Player, RealPlayer>();
+            playersQ = world.EntityManager.CreateEntityQuery(b);
+        }
 
-        if (ConnectionManager.ClientOrDefaultWorld.Unmanaged.IsLocal())
+        if (world.IsLocal())
         {
             if (!playersQ.TryGetSingletonEntity<RealPlayer>(out var playerE))
             {
@@ -190,8 +194,14 @@ public partial struct PlayerSystemClient : ISystem
                 return false;
             }
 
-            player = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetComponentData<Player>(playerE);
+            player = world.EntityManager.GetComponentData<Player>(playerE);
             return true;
+        }
+
+        if (connectionsQ == default)
+        {
+            using EntityQueryBuilder b = new EntityQueryBuilder(Allocator.Temp).WithAll<NetworkId>();
+            connectionsQ = world.EntityManager.CreateEntityQuery(b);
         }
 
         if (!connectionsQ.TryGetSingleton(out NetworkId networkId))
@@ -213,14 +223,24 @@ public partial struct PlayerSystemClient : ISystem
         return false;
     }
 
-    public bool TryGetLocalPlayer(out RealPlayer player)
+    public bool TryGetLocalPlayer(out RealPlayer player) => TryGetLocalPlayer(ConnectionManager.ClientOrDefaultWorld.Unmanaged, out player);
+    public bool TryGetLocalPlayer(WorldUnmanaged world, out RealPlayer player)
     {
-        if (playersQ == default) playersQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(typeof(Player), typeof(RealPlayer));
-        if (connectionsQ == default) connectionsQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(typeof(NetworkId));
+        if (playersQ == default)
+        {
+            using EntityQueryBuilder b = new EntityQueryBuilder(Allocator.Temp).WithAllRW<Player, RealPlayer>();
+            playersQ = world.EntityManager.CreateEntityQuery(b);
+        }
 
-        if (ConnectionManager.ClientOrDefaultWorld.Unmanaged.IsLocal())
+        if (world.IsLocal())
         {
             return playersQ.TryGetSingleton<RealPlayer>(out player);
+        }
+
+        if (connectionsQ == default)
+        {
+            using EntityQueryBuilder b = new EntityQueryBuilder(Allocator.Temp).WithAll<NetworkId>();
+            connectionsQ = world.EntityManager.CreateEntityQuery(b);
         }
 
         if (!connectionsQ.TryGetSingleton(out NetworkId networkId))
@@ -243,14 +263,14 @@ public partial struct PlayerSystemClient : ISystem
 
     public bool TryGetLocalPlayer(out Entity player)
     {
-        if (playersQ == default) playersQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(typeof(Player), typeof(RealPlayer));
-        if (connectionsQ == default) connectionsQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(typeof(NetworkId));
+        if (playersQ == default) playersQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(ComponentType.ReadWrite<Player>(), ComponentType.ReadWrite<RealPlayer>());
 
         if (ConnectionManager.ClientOrDefaultWorld.Unmanaged.IsLocal())
         {
             return playersQ.TryGetSingletonEntity<RealPlayer>(out player);
         }
 
+        if (connectionsQ == default) connectionsQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<NetworkId>());
         if (!connectionsQ.TryGetSingleton(out NetworkId networkId))
         {
             player = default;
@@ -275,7 +295,7 @@ public partial struct PlayerSystemClient : ISystem
 
         if (ConnectionManager.ClientOrDefaultWorld.Unmanaged.IsLocal())
         {
-            if (playersQ == default) playersQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(typeof(Player), typeof(RealPlayer));
+            if (playersQ == default) playersQ = ConnectionManager.ClientOrDefaultWorld.EntityManager.CreateEntityQuery(ComponentType.ReadWrite<Player>(), ComponentType.ReadWrite<RealPlayer>());
             playersQ.GetSingletonRW<Player>().ValueRW.Nickname = nickname;
         }
     }

@@ -133,7 +133,7 @@ public partial class FogOfWarSystemClient : SystemBase
             filterMode = FilterMode.Bilinear,
         };
 
-        _fogPlane.GetComponent<MeshRenderer>().material = new Material(_settings.FogPlaneMaterial);
+        _fogPlane.GetComponent<MeshRenderer>().material = new Material(_settings.FogPlaneMaterial.Value);
         _fogPlane.GetComponent<MeshRenderer>().material.SetTexture("_MainTex", _fogPlaneTextureLerpBuffer);
         UnityEngine.Object.Destroy(_fogPlane.GetComponent<MeshCollider>());
     }

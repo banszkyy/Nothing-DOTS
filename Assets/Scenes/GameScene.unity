@@ -446,7 +446,7 @@ MonoBehaviour:
   - Prefab: {fileID: 1287691938842737703, guid: b686aecd0774a0eb98551c108a20bb36, type: 3}
     Script: 
     Team: 0
-    Enabled: 1
+    Enabled: 0
     Count: 150
     Density: 0
     Start: {x: -500, y: -500}
@@ -466,7 +466,7 @@ MonoBehaviour:
   - Prefab: {fileID: 5149663897553547423, guid: c1c816a40b9670446ae86e279d6c0e8f, type: 3}
     Script: 
     Team: 0
-    Enabled: 1
+    Enabled: 0
     Count: 1000
     Density: 0
     Start: {x: -600, y: -600}
@@ -3911,7 +3911,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 50, y: 50}
+  m_SizeDelta: {x: 28, y: 28}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1905869803
 MonoBehaviour:
