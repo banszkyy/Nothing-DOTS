@@ -12,6 +12,7 @@ using Microsoft.VisualStudio.Threading;
 using Unity.Entities;
 using Unity.Collections;
 using Vibrissa.Runtime.Bytecode;
+using Unity.Collections.LowLevel.Unsafe;
 
 class ExtServer : Singleton<ExtServer>
 {
@@ -216,15 +217,18 @@ class ExtServer : Singleton<ExtServer>
                 break;
             }
 
-            foreach (CompiledSourceServer source in ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values)
+            foreach (CompiledSource<CompiledSourceVersionServer> source in ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values)
             {
-                if (source.SourceFile.Source.ConnectionId.Value != connectionId) continue;
-                res.Add(new
+                if (source.File.Source.ConnectionId.Value != connectionId) continue;
+                foreach (CompiledSourceVersionServer sourceVersion in source.All)
                 {
-                    version = source.CompiledVersion,
-                    success = source.IsSuccess || source.CompiledVersion == 0,
-                    uri = source.SourceFile.Name.ToString(),
-                });
+                    res.Add(new
+                    {
+                        version = sourceVersion.Version,
+                        success = sourceVersion.IsSuccess || sourceVersion.Version == 0,
+                        uri = sourceVersion.File.Name.ToString(),
+                    });
+                }
             }
 
             return res;
@@ -245,17 +249,14 @@ class ExtServer : Singleton<ExtServer>
                 break;
             }
 
-            foreach (CompiledSourceServer source in ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values)
+            foreach (CompiledSource<CompiledSourceVersionServer> source in ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values)
             {
-                if (source.SourceFile.Source.ConnectionId.Value != connectionId) continue;
-                if (source.SourceFile.Name.ToString() != uri) continue;
+                if (source.File.Source.ConnectionId.Value != connectionId) continue;
+                if (source.File.Name.ToString() != uri) continue;
 
-                Debug.Log($"{DebugEx.ServerPrefix} Update source file `{source.SourceFile}` ({source.LatestVersion} -> {source.LatestVersion + 1})");
+                Debug.Log($"{DebugEx.ServerPrefix} Update source file `{source.File}` ({source.LatestVersion} -> {source.LatestVersion + 1})");
                 source.LatestVersion++;
-                if (hotReload)
-                {
-                    source.HotReloadVersion = source.LatestVersion;
-                }
+                source.IsHotReload = hotReload;
                 return true;
             }
 
@@ -318,6 +319,8 @@ class ExtServer : Singleton<ExtServer>
                     {
                         ProcessorSourceSystemServer.DisposeProcessorResources(e.WorldUnmanaged, entity);
                         ProcessorSourceSystemServer.ResetProcessor(ref processor);
+                        DynamicBuffer<ProcessorMemoryBuffer> mem = e.GetBuffer<ProcessorMemoryBuffer>(entity);
+                        unsafe { UnsafeUtility.MemClear(mem.GetUnsafePtr(), mem.Length); }
                         return true;
                     }
                     default: return false;

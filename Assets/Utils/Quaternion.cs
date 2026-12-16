@@ -1,14 +1,9 @@
-using System.Runtime.CompilerServices;
-using Unity.Burst;
 using Unity.Mathematics;
 
-[BurstCompile]
 public static partial class Utils
 {
-    [BurstCompile]
     public static float Repeat(float t, float length) => math.clamp(t - math.floor(t / length) * length, 0f, length);
 
-    [BurstCompile]
     public static float MoveTowards(float current, float target, float maxDelta)
     {
         if (math.abs(target - current) <= maxDelta)
@@ -19,7 +14,6 @@ public static partial class Utils
         return current + math.sign(target - current) * maxDelta;
     }
 
-    [BurstCompile]
     public static float DeltaAngle(float current, float target)
     {
         float num = Repeat(target - current, math.PI2);
@@ -31,7 +25,6 @@ public static partial class Utils
         return num;
     }
 
-    [BurstCompile]
     public static float MoveTowardsAngle(float current, float target, float maxDelta)
     {
         float num = DeltaAngle(current, target);
@@ -44,16 +37,12 @@ public static partial class Utils
         return MoveTowards(current, target, maxDelta);
     }
 
-    [BurstCompile]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     static float Rad(in quaternion a, in quaternion b)
     {
         float dot = math.min(math.abs(math.dot(a, b)), 1f);
         return dot > 0.999999f ? 0f : math.acos(dot) * 2f;
     }
 
-    [BurstCompile]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void RotateTowards(ref quaternion from, in quaternion to, float maxDegreesDelta)
     {
         float rad = Rad(in from, in to);
@@ -75,7 +64,6 @@ public static partial class Utils
     /// <summary>
     /// <seealso href="https://discussions.unity.com/t/is-there-a-conversion-method-from-quaternion-to-euler/731052/39">Source</seealso>
     /// </summary>
-    [BurstCompile]
     public static void ToEuler(this in quaternion q, out float3 euler)
     {
         const float epsilon = 1e-6f;
@@ -106,7 +94,6 @@ public static partial class Utils
     /// <summary>
     /// <seealso href="https://discussions.unity.com/t/is-there-a-conversion-method-from-quaternion-to-euler/731052/39">Source</seealso>
     /// </summary>
-    [BurstCompile]
     public static float Yaw(this in quaternion q)
     {
         const float epsilon = 1e-6f;

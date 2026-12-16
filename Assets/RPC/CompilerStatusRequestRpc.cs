@@ -5,4 +5,5 @@ using Unity.NetCode;
 public struct CompilerStatusRequestRpc : IRpcCommand
 {
     public required FileId FileName;
+    public required long Version;
 }

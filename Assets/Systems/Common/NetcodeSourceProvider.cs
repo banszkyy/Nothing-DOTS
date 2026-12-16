@@ -10,11 +10,11 @@ using Vibrissa.Source;
 
 class NetcodeSourceProvider : ISourceProviderAsync, ISourceQueryProvider
 {
-    readonly CompiledSourceServer Source;
+    readonly CompiledSourceVersionServer Source;
     readonly List<ProgressRecord<(int, int)>> Progresses;
     readonly bool EnableLogging;
 
-    public NetcodeSourceProvider(CompiledSourceServer source, List<ProgressRecord<(int, int)>> progresses, bool enableLogging)
+    public NetcodeSourceProvider(CompiledSourceVersionServer source, List<ProgressRecord<(int, int)>> progresses, bool enableLogging)
     {
         Source = source;
         Progresses = progresses;

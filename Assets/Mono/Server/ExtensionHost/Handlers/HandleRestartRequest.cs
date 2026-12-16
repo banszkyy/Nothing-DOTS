@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.Shared.VSCodeDebugProtocol;
 using Microsoft.VisualStudio.Shared.VSCodeDebugProtocol.Messages;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 
 partial class DebugHost
@@ -13,6 +14,8 @@ partial class DebugHost
             Processor processor = e.GetComponentData<Processor>(_entity);
             ProcessorSourceSystemServer.DisposeProcessorResources(e.WorldUnmanaged, _entity);
             ProcessorSourceSystemServer.ResetProcessor(ref processor);
+            DynamicBuffer<ProcessorMemoryBuffer> mem = e.GetBuffer<ProcessorMemoryBuffer>(_entity);
+            unsafe { UnsafeUtility.MemClear(mem.GetUnsafePtr(), mem.Length); }
             processor.Signal = Vibrissa.Runtime.Bytecode.Signal.None;
             processor.DebugContext.Stopped = ProcessorDebugSystemServer.StopReason.No;
             processor.DebugContext.IsStopUnhandled = true;

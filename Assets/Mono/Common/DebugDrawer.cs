@@ -8,7 +8,7 @@ public static partial class DebugEx
     [Conditional("UNITY_EDITOR"), Conditional("EDITOR_DEBUG")]
     public static void Label(float3 position, string text, float lifetimeSec)
     {
-#if UNITY_EDITOR && EDITOR_DEBUG && !ENABLE_BURST_AOT
+#if !ENABLE_BURST_AOT
         DebugDrawer? drawer = DebugDrawer.InstanceOrNull;
         if (drawer == null) return;
         drawer._labels.Add(new DebugDrawer.DebugLabel(
@@ -25,7 +25,7 @@ public static partial class DebugEx
     [Conditional("UNITY_EDITOR"), Conditional("EDITOR_DEBUG")]
     public static void Label(float3 position, string text, int lifetimeTicks = 1)
     {
-#if UNITY_EDITOR && EDITOR_DEBUG && !ENABLE_BURST_AOT
+#if !ENABLE_BURST_AOT
         DebugDrawer? drawer = DebugDrawer.InstanceOrNull;
         if (drawer == null) return;
         drawer._labels.Add(new DebugDrawer.DebugLabel(

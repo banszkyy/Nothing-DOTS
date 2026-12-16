@@ -6,7 +6,8 @@ using Vibrissa;
 [BurstCompile]
 public struct CompilationAnalysticsRpc : IRpcCommand
 {
-    public required FileId Source;
+    public required FileId File;
+    public required long Version;
     public required FixedString512Bytes Message;
     public required DiagnosticsLevel Level;
     public required uint Id;

@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using Vibrissa;
 
-public interface ICompiledSource
+public interface ICompiledSourceVersion
 {
-    FileId SourceFile { get; }
+    FileId File { get; }
+    long Version { get; }
     CompilationStatus Status { get; }
     float Progress { get; }
     bool IsSuccess { get; }

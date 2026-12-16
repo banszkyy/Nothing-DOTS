@@ -167,7 +167,7 @@ unsafe partial struct ProcessorSystemServer : ISystem
                 if (i < 0 || i >= MemorySpan.Length) break;
                 byte c = *((byte*)Memory + i);
                 if (c == 0) break;
-                @string.Append((char)c);
+                @string.AppendRawByte(c);
             }
         }
 
@@ -180,7 +180,7 @@ unsafe partial struct ProcessorSystemServer : ISystem
                 if (i < 0 || i >= MemorySpan.Length) break;
                 byte c = *((byte*)Memory + i);
                 if (c == 0) break;
-                @string.Append((char)c);
+                @string.AppendRawByte(c);
             }
         }
     }

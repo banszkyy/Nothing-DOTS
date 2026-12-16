@@ -7,14 +7,12 @@ using Unity.Collections;
 using Vibrissa.Runtime.Bytecode;
 using Vibrissa.Runtime.Debug;
 
-public class CompiledSourceServer : ICompiledSource
+public class CompiledSourceVersionServer : ICompiledSourceVersion
 {
-    public readonly FileId SourceFile;
-    public long CompiledVersion;
-    public long LatestVersion;
-    public long HotReloadVersion;
-    public CompilationStatus Status;
+    public readonly FileId File;
+    public readonly long Version;
 
+    public CompilationStatus Status;
     public float Progress;
     public bool StatusChanged;
     public double LastStatusSync;
@@ -30,18 +28,17 @@ public class CompiledSourceServer : ICompiledSource
     public BytecodeGeneratorResult Generated;
     public Dictionary<FileId, ProgressRecord<(int Current, int Total)>> SubFiles;
 
-    FileId ICompiledSource.SourceFile => SourceFile;
-    CompilationStatus ICompiledSource.Status => Status;
-    float ICompiledSource.Progress => Progress;
-    bool ICompiledSource.IsSuccess => IsSuccess;
-    IEnumerable<Diagnostic> ICompiledSource.Diagnostics => Diagnostics.Diagnostics.Append(Diagnostics.DiagnosticsWithoutContext);
-    IReadOnlyDictionary<FileId, ProgressRecord<(int Current, int Total)>> ICompiledSource.SubFiles => SubFiles;
+    FileId ICompiledSourceVersion.File => File;
+    long ICompiledSourceVersion.Version => Version;
+    CompilationStatus ICompiledSourceVersion.Status => Status;
+    float ICompiledSourceVersion.Progress => Progress;
+    bool ICompiledSourceVersion.IsSuccess => IsSuccess;
+    IEnumerable<Diagnostic> ICompiledSourceVersion.Diagnostics => Diagnostics.Diagnostics.Append(Diagnostics.DiagnosticsWithoutContext);
+    IReadOnlyDictionary<FileId, ProgressRecord<(int Current, int Total)>> ICompiledSourceVersion.SubFiles => SubFiles;
 
-    public CompiledSourceServer(
+    public CompiledSourceVersionServer(
         FileId sourceFile,
-        long compiledVersion,
-        long latestVersion,
-        long hotReloadVersion,
+        long version,
         CompilationStatus status,
         float progress,
         bool isSuccess,
@@ -50,10 +47,8 @@ public class CompiledSourceServer : ICompiledSource
         CompiledDebugInformation debugInformation,
         DiagnosticsCollection diagnostics)
     {
-        SourceFile = sourceFile;
-        CompiledVersion = compiledVersion;
-        LatestVersion = latestVersion;
-        HotReloadVersion = hotReloadVersion;
+        File = sourceFile;
+        Version = version;
         Progress = progress;
         IsSuccess = isSuccess;
         Code = code;
@@ -64,4 +59,18 @@ public class CompiledSourceServer : ICompiledSource
         Compiled = CompilerResult.MakeEmpty(sourceFile.ToUri());
         SubFiles = new();
     }
+
+    public static CompiledSourceVersionServer CreateEmpty(FileId file, long version) => new(
+        sourceFile: file,
+        version: version,
+        status: CompilationStatus.Scheduled,
+        progress: 0f,
+        isSuccess: false,
+        code: default,
+        unitCommandDefinitions: default,
+        debugInformation: default,
+        diagnostics: new DiagnosticsCollection()
+    );
+
+    public override string ToString() => $"{File}@{Version}";
 }

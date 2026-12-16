@@ -153,13 +153,13 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
 
     public void RefreshUI()
     {
-        IEnumerable<ICompiledSource> sources = (IEnumerable<ICompiledSource>?)ConnectionManager.ClientWorld?.GetSystem<CompilerSystemClient>().Sources.Values ?? ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values;
+        IEnumerable<ICompiledSourceVersion> sources = (IEnumerable<ICompiledSourceVersion>?)ConnectionManager.ClientWorld?.GetSystem<CompilerSystemClient>().Sources.Values.Select(v => v.Latest) ?? ConnectionManager.ServerOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.Values.Select(v => v.Latest);
 
         ui.ScrollSources.SyncList(sources, SourceItem, (source, _e, recycled) =>
         {
             SourceItemSchema e = new(_e);
 
-            e.SourceUri.text = FileChunkManagerSystem.ResolveFileUI(source.SourceFile.ToUri(), _localConnectionId, out _);
+            e.SourceUri.text = FileChunkManagerSystem.ResolveFileUI(source.File.ToUri(), _localConnectionId, out _);
 
             if (source.Status == CompilationStatus.Done)
             {
@@ -229,7 +229,7 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
 
                 NetcodeUtils.CreateRPC(world.Unmanaged, new SetProcessorSourceRequestRpc()
                 {
-                    Source = source.SourceFile.Name,
+                    Source = source.File.Name,
                     Entity = default,
                     IsHotReload = false,
                 });
@@ -247,7 +247,7 @@ public class ScriptsManager : Singleton<ScriptsManager>, IUISetup, IUICleanup
 
                 NetcodeUtils.CreateRPC(world.Unmanaged, new SetProcessorSourceRequestRpc()
                 {
-                    Source = source.SourceFile.Name,
+                    Source = source.File.Name,
                     Entity = default,
                     IsHotReload = true,
                 });

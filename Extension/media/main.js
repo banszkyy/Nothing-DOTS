@@ -27,9 +27,9 @@ function render() {
     const maxRenderCount = 500
 
     document.getElementById('filter').value = state.filter
-    document.getElementById('packet-count').textContent = `${filtered.length} packets${state.packets.length > filtered.length ? ` (${state.packets.length - filtered.length} hidden)` : ''}${filtered.length > maxRenderCount ? ` (capped to ${maxRenderCount})` : ''}`
+    document.getElementById('packet-count').textContent = `${filtered.length} entries${state.packets.length > filtered.length ? ` (${state.packets.length - filtered.length} hidden)` : ''}${filtered.length > maxRenderCount ? ` (capped to ${maxRenderCount})` : ''}`
     document.getElementById('packet-rows').innerHTML = filtered.slice(Math.max(0, filtered.length - maxRenderCount)).map(packet => `<div class="packet-row ${packet.id === state.selectedPacketId ? "selected" : ""}" data-id="${packet.id}">
-            <span>${packet.id}</span>
+            <span>${packet.index}</span>
             <span>${formatTime(packet.timestamp)}</span>
             <span>${({
             'Transmission SendW': `<div class="packet-type-icon" style="mask:url('${icons['radio']}');-webkit-mask:url('${icons['radio']}')"></div>`,
@@ -106,7 +106,7 @@ function renderDetails() {
 }
 
 function formatTime(timestamp) {
-    return new Date(timestamp).toLocaleTimeString()
+    return new Date(timestamp * 1000).toLocaleTimeString()
 }
 
 function escapeHtml(value) {

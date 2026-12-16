@@ -154,7 +154,7 @@ public enum ProcessorStatus : byte
 struct Processor : IComponentData
 {
     [GhostField] public FileId SourceFile;
-    public long CompiledSourceVersion;
+    public long SourceVersion;
     public ProcessorSource Source;
     public UnitAttributesPack Attributes;
     [GhostField] public ProcessorDebugSystemServer.DebugContext DebugContext;

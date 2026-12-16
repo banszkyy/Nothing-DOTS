@@ -89,15 +89,25 @@ partial class DebugHost : BytecodeDebugAdapterBase, IDisposable
         return true;
     }
 
-    bool GetSource(FileId file, [NotNullWhen(true)] out CompiledSourceServer? source)
+    bool GetSource(FileId file, [NotNullWhen(true)] out CompiledSourceVersionServer? source)
     {
+        source = null;
         CompilerSystemServer compilerSystem = ConnectionManager.ServerOrDefaultWorld.GetExistingSystemManaged<CompilerSystemServer>();
-        return compilerSystem.CompiledSources.TryGetValue(file, out source);
+        if (!compilerSystem.CompiledSources.TryGetValue(file, out var sources)) return false;
+
+        EntityManager e = ConnectionManager.ServerOrDefaultWorld.EntityManager;
+        if (!e.Exists(_entity)) return false;
+
+        Processor _processor = e.GetComponentData<Processor>(_entity);
+        if (_processor.Source != _originalSource) return false;
+
+        source = sources.Get(_processor.SourceVersion);
+        return true;
     }
 
-    protected override CompilerResult Compiled => GetSource(_originalFile, out CompiledSourceServer? source) ? source.Compiled : CompilerResult.MakeEmpty(_originalFile.ToUri());
+    protected override CompilerResult Compiled => GetSource(_originalFile, out CompiledSourceVersionServer? source) ? source.Compiled : CompilerResult.MakeEmpty(_originalFile.ToUri());
     protected override ReadOnlyProcessorState Processor => GetProcessor(out ReadOnlyProcessorState processor) ? processor : default;
-    protected override CompiledDebugInformation DebugInformation => GetSource(_originalFile, out CompiledSourceServer? source) ? source.DebugInformation : new(null);
+    protected override CompiledDebugInformation DebugInformation => GetSource(_originalFile, out CompiledSourceVersionServer? source) ? source.DebugInformation : new(null);
 
     void RefreshProcessorBreakpoints()
     {
@@ -754,6 +764,7 @@ partial class DebugHost : BytecodeDebugAdapterBase, IDisposable
                                 Signal.UndefinedExternalFunction => $"Undefined external function {processor.Crash}",
                                 Signal.PointerOutOfRange => $"Pointer out of Range",
                                 Signal.None => "Crashed",
+                                Signal.InvalidJump => "Invalid jump",
                                 Signal.Halt or _ => throw new UnreachableException(),
                             },
                         });

@@ -54,8 +54,8 @@ static unsafe class ProcessorAPI
 
         buffer.Add(new((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)BurstCompiler.CompileFunctionPointer<ExternalFunctionUnity>(Debug.Line).Value, Debug.Prefix + 1, ExternalFunctionGenerator.SizeOf<float3, byte>(), 0, default));
         buffer.Add(new((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)BurstCompiler.CompileFunctionPointer<ExternalFunctionUnity>(Debug.LineL).Value, Debug.Prefix + 2, ExternalFunctionGenerator.SizeOf<float3, byte>(), 0, default));
-        buffer.Add(new((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)BurstCompiler.CompileFunctionPointer<ExternalFunctionUnity>(Debug.Label).Value, Debug.Prefix + 3, ExternalFunctionGenerator.SizeOf<float3, int>(), 0, default));
-        buffer.Add(new((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)BurstCompiler.CompileFunctionPointer<ExternalFunctionUnity>(Debug.LabelL).Value, Debug.Prefix + 4, ExternalFunctionGenerator.SizeOf<float3, int>(), 0, default));
+        buffer.Add(new((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)BurstCompiler.CompileFunctionPointer<ExternalFunctionUnity>(Debug.Label).Value, Debug.Prefix + 3, ExternalFunctionGenerator.SizeOf<float3, byte, int>(), 0, default));
+        buffer.Add(new((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)BurstCompiler.CompileFunctionPointer<ExternalFunctionUnity>(Debug.LabelL).Value, Debug.Prefix + 4, ExternalFunctionGenerator.SizeOf<float3, byte, int>(), 0, default));
 
         buffer.Add(new((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)BurstCompiler.CompileFunctionPointer<ExternalFunctionUnity>(Commands.Dequeue).Value, Commands.Prefix + 1, ExternalFunctionGenerator.SizeOf<int>(), ExternalFunctionGenerator.SizeOf<int>(), default));
 
@@ -105,8 +105,8 @@ static unsafe class ProcessorAPI
 
         new ExternalFunctionStub(Debug.Prefix + 1, "debug", ExternalFunctionGenerator.SizeOf<float3, byte>(), 0),
         new ExternalFunctionStub(Debug.Prefix + 2, "ldebug", ExternalFunctionGenerator.SizeOf<float3, byte>(), 0),
-        new ExternalFunctionStub(Debug.Prefix + 3, "debug_label", ExternalFunctionGenerator.SizeOf<float3, int>(), 0),
-        new ExternalFunctionStub(Debug.Prefix + 4, "ldebug_label", ExternalFunctionGenerator.SizeOf<float3, int>(), 0),
+        new ExternalFunctionStub(Debug.Prefix + 3, "debug_label", ExternalFunctionGenerator.SizeOf<float3, byte, int>(), 0),
+        new ExternalFunctionStub(Debug.Prefix + 4, "ldebug_label", ExternalFunctionGenerator.SizeOf<float3, byte, int>(), 0),
 
         new ExternalFunctionStub(Commands.Prefix + 1, "dequeue_command", ExternalFunctionGenerator.SizeOf<int>(), ExternalFunctionGenerator.SizeOf<int>()),
 
@@ -627,7 +627,7 @@ static unsafe class ProcessorAPI
             using ProfilerMarker.AutoScope marker = MarkerDebug.Auto();
 #endif
 
-            (float3 position, int textPtr) = ExternalFunctionGenerator.TakeParameters<float3, int>(arguments);
+            (float3 position, byte color, int textPtr) = ExternalFunctionGenerator.TakeParameters<float3, byte, int>(arguments);
 
             FunctionScope* scope = (FunctionScope*)_scope;
 
@@ -635,7 +635,7 @@ static unsafe class ProcessorAPI
 
             if (scope->WorldRef.WorldLabels.ListData->Length + 1 < scope->WorldRef.WorldLabels.ListData->Capacity) scope->WorldRef.WorldLabels.AddNoResize(new(
                 scope->EntityRef.Team.Team,
-                new BufferedWorldLabel(position, 0b111, text, default)
+                new BufferedWorldLabel(position, color, text, default)
             ));
         }
 
@@ -647,7 +647,7 @@ static unsafe class ProcessorAPI
             using ProfilerMarker.AutoScope marker = MarkerDebug.Auto();
 #endif
 
-            (float3 position, int textPtr) = ExternalFunctionGenerator.TakeParameters<float3, int>(arguments);
+            (float3 position, byte color, int textPtr) = ExternalFunctionGenerator.TakeParameters<float3, byte, int>(arguments);
 
             FunctionScope* scope = (FunctionScope*)_scope;
 
@@ -657,7 +657,7 @@ static unsafe class ProcessorAPI
 
             if (scope->WorldRef.WorldLabels.ListData->Length + 1 < scope->WorldRef.WorldLabels.ListData->Capacity) scope->WorldRef.WorldLabels.AddNoResize(new(
                 scope->EntityRef.Team.Team,
-                new BufferedWorldLabel(transformed, 0b111, text, default)
+                new BufferedWorldLabel(transformed, color, text, default)
             ));
         }
     }

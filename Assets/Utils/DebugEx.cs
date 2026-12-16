@@ -8,6 +8,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 public static partial class DebugEx
 {
@@ -35,7 +36,6 @@ public static partial class DebugEx
         world.IsClient() ? (FixedString64Bytes)ClientPrefix :
         LocalPrefix;
 
-#if UNITY_EDITOR
     readonly struct UnitSquare
     {
         readonly float3 _0;
@@ -106,18 +106,18 @@ public static partial class DebugEx
         }
     }
 
-    static readonly UnitSquare _unitSquare;
+    //static readonly UnitSquare _unitSquare;
     static readonly UnitCube _unitCube;
     static readonly FixedList512Bytes<float3> _unitSphere;
 
     static DebugEx()
     {
-        _unitSquare = new(
-            new(-0.5f, 0.5f, 0.0f),
-            new(0.5f, 0.5f, 0.0f),
-            new(0.5f, -0.5f, 0.0f),
-            new(-0.5f, -0.5f, 0.0f)
-        );
+        //_unitSquare = new(
+        //    new(-0.5f, 0.5f, 0.0f),
+        //    new(0.5f, 0.5f, 0.0f),
+        //    new(0.5f, -0.5f, 0.0f),
+        //    new(-0.5f, -0.5f, 0.0f)
+        //);
 
         _unitCube = new(
             new(-0.5f, 0.5f, -0.5f),
@@ -151,12 +151,10 @@ public static partial class DebugEx
             result[(2 * len) + i] = new float3(s, 0f, c);
         }
     }
-#endif
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawSphere(float3 pos, float radius, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         int len = _unitSphere.Length / 3;
         for (int i = 0; i < len; i++)
         {
@@ -172,33 +170,27 @@ public static partial class DebugEx
             float3 eZ = pos + (radius * _unitSphere[(2 * len) + ((i + 1) % len)]);
             Debug.DrawLine(sZ, eZ, color, duration);
         }
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawBoxAligned(float3 start, float3 size, Color color, float duration = 0f, bool depthTest = true)
         => DrawBox(start + size * 0.5f, size, color, duration, depthTest);
 
     [Conditional("UNITY_EDITOR")]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawBox(AABB aabb, Color color, float duration = 0f, bool depthTest = true)
         => DrawBox(aabb.Center, aabb.Size, color, duration, depthTest);
 
     [Conditional("UNITY_EDITOR")]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawBox(AABB aabb, float3 offset, Color color, float duration = 0f, bool depthTest = true)
         => DrawBox(aabb.Center + offset, aabb.Size, color, duration, depthTest);
 
     [Conditional("UNITY_EDITOR")]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawBox(Bounds bounds, Color color, float duration = 0f, bool depthTest = true)
         => DrawBox(bounds.center, bounds.size, color, duration, depthTest);
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawBox(float3 pos, float3 size, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         for (int i = 0; i < 4; i++)
         {
             float3 s = pos + (_unitCube[i] * size);
@@ -217,28 +209,23 @@ public static partial class DebugEx
             float3 e = pos + (_unitCube[i + 4] * size);
             Debug.DrawLine(s, e, color, duration, depthTest);
         }
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawAxes(float3 pos, float scale = 1f, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         Debug.DrawLine(pos, pos + new float3(scale, 0f, 0f), Color.red, duration, depthTest);
         Debug.DrawLine(pos, pos + new float3(0f, scale, 0f), Color.green, duration, depthTest);
         Debug.DrawLine(pos, pos + new float3(0f, 0f, scale), Color.blue, duration, depthTest);
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawLine(Vector3 start, Vector3 end, Color color, float duration = 0f, bool depthTest = true)
         => Debug.DrawLine(start, end, color, duration, depthTest);
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawPoint(float3 position, float scale, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         float3 right = new(scale, 0f, 0f);
         float3 up = new(0f, scale, 0f);
         float3 forward = new(0f, 0f, scale);
@@ -246,44 +233,36 @@ public static partial class DebugEx
         Debug.DrawLine(position - up, position + up, color, duration, depthTest);
         Debug.DrawLine(position - right, position + right, color, duration, depthTest);
         Debug.DrawLine(position - forward, position + forward, color, duration, depthTest);
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawTriangle(float3 a, float3 b, float3 c, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         Debug.DrawLine(a, b, color, duration, depthTest);
         Debug.DrawLine(b, c, color, duration, depthTest);
         Debug.DrawLine(c, a, color, duration, depthTest);
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawTriangle(float3x3 tri, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         Debug.DrawLine(tri.c0, tri.c1, color, duration, depthTest);
         Debug.DrawLine(tri.c1, tri.c2, color, duration, depthTest);
         Debug.DrawLine(tri.c2, tri.c0, color, duration, depthTest);
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawRectangle(float3 start, float3 end, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         Debug.DrawLine(start, new float3(start.x, start.y, end.z), color, duration, depthTest);
         Debug.DrawLine(start, new float3(end.x, start.y, start.z), color, duration, depthTest);
         Debug.DrawLine(new float3(start.x, end.y, end.z), end, color, duration, depthTest);
         Debug.DrawLine(new float3(end.x, end.y, start.z), end, color, duration, depthTest);
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawFOV(float3 origin, float3 direction, float angle, float distance, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         const float step = 0.01f;
         float directionAngle = math.atan2(direction.z, direction.x);
         float3 prevPoint = origin;
@@ -298,13 +277,11 @@ public static partial class DebugEx
             prevPoint = point;
         }
         Debug.DrawLine(prevPoint, origin, color, duration, depthTest);
-#endif
     }
 
     [Conditional("UNITY_EDITOR")]
     public static void DrawCone(Vector3 origin, Vector3 direction, float height, float angleRadians, Color color, float duration = 0f, bool depthTest = true)
     {
-#if UNITY_EDITOR
         direction.Normalize();
 
         int N = Mathf.Max(8, Mathf.CeilToInt(angleRadians * Mathf.Rad2Deg / 60f));
@@ -350,12 +327,11 @@ public static partial class DebugEx
                 Debug.DrawLine(p1, p2, color, duration, depthTest);
             }
         }
-#endif
     }
 
     [Conditional("UNITY_ASSERTIONS")]
     public static void Assert([DoesNotReturnIf(false)] bool condition)
     {
-        if (!condition) throw new Exception($"Assertion condition is false");
+        if (!condition) throw new AssertionException($"Assertion condition is false", null);
     }
 }

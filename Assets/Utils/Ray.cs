@@ -1,8 +1,7 @@
 using System.Runtime.InteropServices;
-using Unity.Burst;
 using Unity.Mathematics;
+using UnityEngine.Assertions;
 
-[BurstCompile]
 public readonly struct Ray
 {
     public readonly float3 Start;
@@ -16,33 +15,22 @@ public readonly struct Ray
     {
         Start = ray.origin;
         End = ray.GetPoint(distance);
-
-#if UNITY_EDITOR && false
-        if (distance == 0f)
-        {
-            Debug.LogError($"{DebugEx.AnyPrefix} Ray length is the same");
-        }
-#endif
-
         Direction = math.normalize(ray.direction);
         Layer = layer;
         ExcludeContainingBodies = excludeContainingBodies;
+
+        Assert.IsFalse(Start.Equals(End), "Ray start and end point is the same");
     }
 
     public Ray(float3 start, float3 direction, float maxDistance, uint layer, bool excludeContainingBodies = true)
     {
-#if UNITY_EDITOR && false
-        if (start.Equals(end))
-        {
-            Debug.LogError($"{DebugEx.AnyPrefix} Ray start and end point is the same");
-        }
-#endif
-
         Start = start;
         End = start + direction * maxDistance;
         Direction = direction;
         Layer = layer;
         ExcludeContainingBodies = excludeContainingBodies;
+
+        Assert.IsFalse(Start.Equals(End), "Ray start and end point is the same");
     }
 
     public float3 GetPoint(float distance) => Start + (Direction * distance);

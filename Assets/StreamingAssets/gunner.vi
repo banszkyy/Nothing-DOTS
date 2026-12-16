@@ -34,7 +34,7 @@ i32 id = (time() as i32) ^ (GPS.position.x as i32) ^ (GPS.position.z as i32);
 i32 address = 0;
 float addressRequestedAt = 0f;
 float pingRequestedAt = 0f;
-float3 serverLastDirection = new float3;
+Netport serverNetport = new Netport;
 List<Unit> allies = new List<Unit>(4);
 List<Unit> enemies = new List<Unit>(4);
 
@@ -82,6 +82,89 @@ bool canSeeEnemy(List<Unit>& allies, float3 enemyPosition) {
 
 printf("I'm %d\n", [id]);
 
+void handle_message(byte[]* buffer, Netport& netport) {
+    if (buffer[0] == (byte)Header.DhcpResponseOk) {
+        DhcpResponseOk* req = buffer as DhcpResponseOk*;
+        if (req.id == id)
+        {
+            serverNetport = *(netport as Netport*);
+            address = req.address;
+            printf("Received address %d\n", [address]);
+        }
+    } else if (buffer[0] == (byte)Header.AuthChallenge) {
+        AuthChallenge* req = buffer as AuthChallenge*;
+        if (distancesqr(req.position, GPS.position) < 4f * 4f) {
+            u8[] res = pack {
+                new RadioHeader {
+                    header = RadioHeaderValues.Uplink,
+                },
+                new AuthResponse {
+                    header = Header.AuthResponse,
+                    authNum = req.authNum,
+                    dst = req.src,
+                },
+            };
+            wsend(&res, res.length());
+        }
+    } else if (buffer[0] == (byte)Header.Ping) {
+        Ping* req = buffer as Ping*;
+        if (address && req.dst == address) {
+            byte[] res = pack {
+                new RadioHeader {
+                    header = RadioHeaderValues.Uplink,
+                },
+                new Pong {
+                    header = Header.Pong,
+                    src = address,
+                    dst = req.src,
+                },
+            };
+            psend(&res, serverNetport);
+        }
+    } else if (buffer[0] == (byte)Header.Pong) {
+        Pong* req = buffer as Pong*;
+        if (address && req.dst == address) {
+            printf("Pong from %d\n", [req.src]);
+        }
+    } else if (buffer[0] == (byte)Header.EnemyAt) {
+        EnemyAt* req = buffer as EnemyAt*;
+        float d;
+        int u = unitAt(&enemies, req.position, &d);
+        if (u != -1 && d < 4f * 4f) {
+            enemies[u].lastPos = req.position;
+            enemies[u].lastHeartbeat = time();
+        } else {
+            u = unitAt(&allies, req.position, &d);
+            if (u != -1 && d < 4f * 4f) {
+            } else {
+                enemies.add(new Unit {
+                    lastPos = req.position,
+                    lastHeartbeat = time(),
+                });
+            }
+        }
+    } else if (buffer[0] == (byte)Header.AllyAt) {
+        AllyAt* req = buffer as AllyAt*;
+        if (distancesqr(req.position, GPS.position) >= 4f * 4f) {
+            float d;
+            int u = unitAt(&allies, req.position, &d);
+            if (u != -1 && d < 4f * 4f) {
+                allies[u].lastPos = req.position;
+                allies[u].lastHeartbeat = time();
+            } else {
+                u = unitAt(&enemies, req.position, &d);
+                if (u != -1 && d < 4f * 4f) {
+                    enemies.swapback(u);
+                }
+                allies.add(new Unit {
+                    lastPos = req.position,
+                    lastHeartbeat = time(),
+                });
+            }
+        }
+    }
+}
+
 while (true) {
     LEDs.custom_led = true;
 
@@ -91,90 +174,27 @@ while (true) {
         int l = wreceive(&buffer, &direction, (byte*)0);
         if (!l) break;
 
-        int o = 0;
+        if (buffer[0] == (byte)RadioHeaderValues.Downlink) {
+            Netport netport = new Netport {
+                type = NetportType.Wireless,
+                direction = direction,
+            };
+            handle_message(&buffer[1] as byte[]*, netport);
+        }
+    }
 
-        if (buffer[o] == (byte)RadioHeaderValues.Downlink) {
-            o++;
-            if (buffer[o] == (byte)Header.DhcpResponseOk) {
-                DhcpResponseOk* req = &buffer[o] as DhcpResponseOk*;
-                if (req.id == id)
-                {
-                    serverLastDirection = direction;
-                    address = req.address;
-                    printf("Received address %d\n", [address]);
-                }
-            } else if (buffer[o] == (byte)Header.AuthChallenge) {
-                AuthChallenge* req = &buffer[o] as AuthChallenge*;
-                if (distancesqr(req.position, GPS.position) < 4f * 4f) {
-                    u8[] res = pack {
-                        new RadioHeader {
-                            header = RadioHeaderValues.Uplink,
-                        },
-                        new AuthResponse {
-                            header = Header.AuthResponse,
-                            authNum = req.authNum,
-                            dst = req.src,
-                        },
-                    };
-                    wsend(&res, res.length());
-                }
-            } else if (buffer[o] == (byte)Header.Ping) {
-                Ping* req = &buffer[o] as Ping*;
-                if (address && req.dst == address) {
-                    u8[] res = pack {
-                        new RadioHeader {
-                            header = RadioHeaderValues.Uplink,
-                        },
-                        new Pong {
-                            header = Header.Pong,
-                            src = address,
-                            dst = req.src,
-                        },
-                    };
-                    wsend(&res, res.length(), serverLastDirection, 8);
-                }
-            } else if (buffer[o] == (byte)Header.Pong) {
-                Pong* req = &buffer[o] as Pong*;
-                if (address && req.dst == address) {
-                    printf("Pong from %d\n", [req.src]);
-                }
-            } else if (buffer[o] == (byte)Header.EnemyAt) {
-                EnemyAt* req = &buffer[o] as EnemyAt*;
-                float d;
-                int u = unitAt(&enemies, req.position, &d);
-                if (u != -1 && d < 4f * 4f) {
-                    enemies[u].lastPos = req.position;
-                    enemies[u].lastHeartbeat = time();
-                } else {
-                    u = unitAt(&allies, req.position, &d);
-                    if (u != -1 && d < 4f * 4f) {
-                    } else {
-                        enemies.add(new Unit {
-                            lastPos = req.position,
-                            lastHeartbeat = time(),
-                        });
-                    }
-                }
-            } else if (buffer[o] == (byte)Header.AllyAt) {
-                AllyAt* req = &buffer[o] as AllyAt*;
-                if (distancesqr(req.position, GPS.position) >= 4f * 4f) {
-                    float d;
-                    int u = unitAt(&allies, req.position, &d);
-                    if (u != -1 && d < 4f * 4f) {
-                        allies[u].lastPos = req.position;
-                        allies[u].lastHeartbeat = time();
-                    } else {
-                        u = unitAt(&enemies, req.position, &d);
-                        if (u != -1 && d < 4f * 4f) {
-                            enemies.swapback(u);
-                        }
-                        allies.add(new Unit {
-                            lastPos = req.position,
-                            lastHeartbeat = time(),
-                        });
-                    }
-                }
-            }
+    while (true) {
+        byte[30] buffer;
+        float3 direction;
+        int l = receive(&buffer, buffer.length(), 0);
+        if (!l) break;
+
+        if (buffer[0] == (byte)RadioHeaderValues.Downlink) {
+            Netport netport = new Netport {
+                type = NetportType.Wired,
+                port = 0,
+            };
+            handle_message(&buffer[1] as byte[]*, netport);
         }
     }
 

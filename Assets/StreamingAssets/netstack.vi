@@ -1,4 +1,27 @@
 using "lib/stdlib/System";
+using "lib/api";
+
+export enum NetportType : u8
+{
+    None,
+    Wireless,
+    Wired,
+}
+
+export struct Netport
+{
+    NetportType type;
+    float3 direction;
+    byte port;
+}
+
+export void psend(byte[]& buffer, int length, Netport& netport)
+{
+    if ((netport.type as u8) == (NetportType.Wireless as u8)) wsend(buffer, length, netport.direction, 8);
+    else if ((netport.type as u8) == (NetportType.Wired as u8)) send(buffer, length, netport.port);
+}
+
+export inline void psend<L>(byte[L]& buffer, Netport& netport) { psend(buffer, L, netport); }
 
 export enum RadioHeaderValues : u8
 {

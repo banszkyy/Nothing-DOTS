@@ -407,17 +407,17 @@ public class SelectionManager : Singleton<SelectionManager>
             return false;
         }
 
-        FileId sourceId = entityManager.GetComponentData<Processor>(selected).SourceFile;
-        if (sourceId == default)
+        var processor = entityManager.GetComponentData<Processor>(selected);
+        if (processor.SourceFile == default)
         {
             return false;
         }
 
         if (ConnectionManager.ClientOrDefaultWorld.IsClient())
         {
-            if (!ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemClient>().TryGetSource(sourceId, out CompiledSourceClient? source, ConnectionManager.ClientOrDefaultWorld.Unmanaged))
+            if (!ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemClient>().TryGetSource(processor.SourceFile, processor.SourceVersion, out CompiledSourceClient? source, ConnectionManager.ClientOrDefaultWorld.Unmanaged))
             {
-                Debug.Log($"{DebugEx.ClientPrefix} Cannot get unit commands for `{selected}`: Source \"{sourceId}\" does not exists");
+                Debug.Log($"{DebugEx.ClientPrefix} Cannot get unit commands for `{selected}`: Source \"{processor.SourceFile}\"@{processor.SourceVersion} does not exists");
                 return false;
             }
 
@@ -426,13 +426,15 @@ public class SelectionManager : Singleton<SelectionManager>
         }
         else
         {
-            if (!ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemServer>().CompiledSources.TryGetValue(sourceId, out CompiledSourceServer? source))
+            if (!ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemServer>().CompiledSources.TryGetValue(processor.SourceFile, out CompiledSource<CompiledSourceVersionServer> sources))
             {
-                Debug.Log($"{DebugEx.ClientPrefix} Cannot get unit commands for `{selected}`: Source \"{sourceId}\" does not exists");
+                Debug.Log($"{DebugEx.ClientPrefix} Cannot get unit commands for `{selected}`: Source \"{processor.SourceFile}\"@{processor.SourceVersion} does not exists");
                 return false;
             }
 
-            commands = source.UnitCommandDefinitions.HasValue ? source.UnitCommandDefinitions.Value.AsReadOnlySpan() : ReadOnlySpan<UnitCommandDefinition>.Empty;
+            CompiledSourceVersionServer? source = sources.TryGet(processor.SourceVersion);
+
+            commands = source is not null && source.UnitCommandDefinitions.HasValue ? source.UnitCommandDefinitions.Value.AsReadOnlySpan() : ReadOnlySpan<UnitCommandDefinition>.Empty;
             return true;
         }
     }

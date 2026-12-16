@@ -1,5 +1,6 @@
 using System;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 using Unity.NetCode;
 using Vibrissa.Runtime.Bytecode;
@@ -7,7 +8,7 @@ using Vibrissa.Runtime.Bytecode;
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
 partial class ProcessorSourceSystemServer : SystemBase
 {
-    static readonly bool EnableLogging = false;
+    static readonly bool EnableLogging = true;
 
     protected override void OnUpdate()
     {
@@ -47,6 +48,8 @@ partial class ProcessorSourceSystemServer : SystemBase
                     case ProcessorCommand.Reset:
                         DisposeProcessorResources(World.Unmanaged, processorEntity);
                         ResetProcessor(ref processor.ValueRW);
+                        DynamicBuffer<ProcessorMemoryBuffer> mem = SystemAPI.GetBuffer<ProcessorMemoryBuffer>(processorEntity);
+                        unsafe { UnsafeUtility.MemClear(mem.GetUnsafePtr(), mem.Length); }
                         break;
                     case ProcessorCommand.Key:
                         if (processor.ValueRW.InputKey.Length >= processor.ValueRW.InputKey.Capacity)
@@ -139,14 +142,11 @@ partial class ProcessorSourceSystemServer : SystemBase
             if (!command.ValueRO.Source.IsEmpty)
             {
                 fileId = new(command.ValueRO.Source, ep);
-                if (compilerSystem.CompiledSources.TryGetValue(fileId, out CompiledSourceServer? source))
+                if (compilerSystem.CompiledSources.TryGetValue(fileId, out CompiledSource<CompiledSourceVersionServer> sources))
                 {
-                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Update source file `{command.ValueRO.Source}` ({source.LatestVersion} -> {source.LatestVersion + 1})");
-                    source.LatestVersion++;
-                    if (command.ValueRO.IsHotReload)
-                    {
-                        source.HotReloadVersion = source.LatestVersion;
-                    }
+                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Update source file `{sources.Latest.File}` ({sources.Latest.Version} -> {sources.Latest.Version + 1})");
+                    sources.LatestVersion = sources.Latest.Version + 1;
+                    sources.IsHotReload = command.ValueRO.IsHotReload;
                 }
                 else
                 {
@@ -166,7 +166,7 @@ partial class ProcessorSourceSystemServer : SystemBase
 
                     if (!compilerSystem.CompiledSources.ContainsKey(fileId))
                     {
-                        processor.ValueRW.CompiledSourceVersion = 0;
+                        processor.ValueRW.SourceVersion = 0;
                     }
 
                     break;
@@ -200,12 +200,12 @@ partial class ProcessorSourceSystemServer : SystemBase
                 continue;
             }
 
-            if (!compilerSystem.CompiledSources.TryGetValue(processor.ValueRO.SourceFile, out CompiledSourceServer? source))
+            if (!compilerSystem.CompiledSources.TryGetValue(processor.ValueRO.SourceFile, out CompiledSource<CompiledSourceVersionServer>? sources))
             {
                 if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Creating new source file {processor.ValueRO.SourceFile} (internal)");
                 DisposeProcessorResources(World.Unmanaged, processorEntity);
                 compilerSystem.AddEmpty(processor.ValueRO.SourceFile, 1);
-                processor.ValueRW.CompiledSourceVersion = 0;
+                processor.ValueRW.SourceVersion = 0;
                 if (processor.ValueRW.Source.Code.IsCreated)
                 {
                     if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} Disposing instructions (new source made)");
@@ -214,6 +214,8 @@ partial class ProcessorSourceSystemServer : SystemBase
                 processor.ValueRW.Source.Status = ProcessorSourceStatus.None;
                 continue;
             }
+
+            CompiledSourceVersionServer source = sources.Latest;
 
             if (!source.Code.HasValue)
             {
@@ -227,19 +229,31 @@ partial class ProcessorSourceSystemServer : SystemBase
                 continue;
             }
 
-            if (!processor.ValueRO.IsVersionLocked && processor.ValueRO.CompiledSourceVersion != source.CompiledVersion)
+            if (!processor.ValueRO.IsVersionLocked && processor.ValueRO.SourceVersion != source.Version)
             {
-                if (source.HotReloadVersion == source.CompiledVersion)
+                if (sources.IsHotReload)
                 {
-                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version available ({processor.ValueRO.CompiledSourceVersion} -> {source.CompiledVersion}), HOT RELOAD!!!");
+                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version available ({processor.ValueRO.SourceVersion} -> {source.Version}), HOT RELOAD!!!");
+
+                    if (source.Generated.ExposedLabels.TryGetValue("hotreload", out int hotreloadAddress))
+                    {
+                        Registers r = processor.ValueRO.Registers;
+                        ResetProcessor(ref processor.ValueRW);
+                        processor.ValueRW.Registers.StackPointer = processor.ValueRO.MemorySize - source.Generated.TopLevelStackSize;
+                        processor.ValueRW.Registers.BasePointer = processor.ValueRO.MemorySize - source.Generated.TopLevelStackSize;
+                        processor.ValueRW.Registers.MEow = r.MEow;
+                        processor.ValueRW.Registers.CodePointer = hotreloadAddress;
+                    }
                 }
                 else
                 {
-                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version available ({processor.ValueRO.CompiledSourceVersion} -> {source.CompiledVersion}), reloading processor ...");
+                    if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} New source version available ({processor.ValueRO.SourceVersion} -> {source.Version}), reloading processor ...");
                     DisposeProcessorResources(World.Unmanaged, processorEntity);
                     ResetProcessor(ref processor.ValueRW);
+                    DynamicBuffer<ProcessorMemoryBuffer> mem = SystemAPI.GetBuffer<ProcessorMemoryBuffer>(processorEntity);
+                    unsafe { UnsafeUtility.MemClear(mem.GetUnsafePtr(), mem.Length); }
                 }
-                processor.ValueRW.CompiledSourceVersion = source.CompiledVersion;
+                processor.ValueRW.SourceVersion = source.Version;
                 processor.ValueRW.Source.Code = source.Code.Value.AsUnsafe().AsReadOnly();
                 processor.ValueRW.Source.GeneratedFunctions = source.GeneratedFunctions?.AsUnsafe() ?? default;
                 processor.ValueRW.Source.UnitCommandDefinitions = source.UnitCommandDefinitions?.AsUnsafe().AsReadOnly() ?? default;

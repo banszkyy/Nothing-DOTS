@@ -29,7 +29,7 @@ export class PacketSource {
         const v = { ...packet, id: this.nextId++ }
         this.emitter.fire(v)
         this.packets.push(v)
-        if (this.packets.length > 500) this.packets.splice(500)
+        if (this.packets.length > 500) this.packets.splice(0, this.packets.length - 500)
     }
 
     clear() {
@@ -128,9 +128,9 @@ export class PacketInspectorPanel {
         </head>
         <body>
             <header class="toolbar">
-                <div class="brand">Packet Inspector</div>
-                <input id="filter" type="text" placeholder="Filter packets..." value="" />
-                <span id="packet-count">0 packets</span>
+                <div class="brand">Logs Inspector</div>
+                <input id="filter" type="text" placeholder="Filter entries..." value="" />
+                <span id="packet-count">0 entries</span>
                 <button id="clear">Clear</button>
             </header>
 

@@ -46,12 +46,12 @@ export void sleep(float sec)
 [External("wsend")] export void wsend(any* buffer, int length, float3 aim, byte beamHalvings);
 export inline void wsend(any* buffer, int length) { wsend(buffer, length, new float3, 0); }
 
-export inline int wreceive<L>(byte[L]* buffer, float3* direction, byte* marginDb) { wreceive(buffer, L, direction, marginDb); }
+export inline int wreceive<L>(byte[L]* buffer, float3* direction, byte* marginDb) { return wreceive(buffer, L, direction, marginDb); }
 export inline void wsend<L>(byte[L]* buffer, float3 aim, byte beamHalvings) { wsend(buffer, L, aim, beamHalvings); }
 export inline void wsend<L>(byte[L]* buffer) { wsend(buffer, L, new float3, 0); }
 
-[External("receive")] export int receive(any* buffer, int length, byte port = 0);
-[External("send")] export void send(any* buffer, int length, byte port = 0);
+[External("receive")] export int receive(any* buffer, int length, byte port);
+[External("send")] export void send(any* buffer, int length, byte port);
 
 export struct RadarContact {
     float3 pos;
@@ -149,17 +149,27 @@ export inline void ldebug(float2 localPosition, Color color)
     ldebug(new float3(localPosition.x, 0f, localPosition.y), color);
 }
 
-[External("debug_label")] export void debug_label(float3 position, temp string text);
-[External("ldebug_label")] export void ldebug_label(float3 localPosition, temp string text);
+[External("debug_label")] export void debug_label(float3 position, Color color, temp string text);
+[External("ldebug_label")] export void ldebug_label(float3 localPosition, Color color, temp string text);
 
-export inline void debug_label(float2 position, temp string text)
+export inline void debug_label(float2 position, Color color, temp string text)
 {
-    debug_label(new float3(position.x, 0f, position.y), temp text);
+    debug_label(new float3(position.x, 0f, position.y), color, temp text);
 }
 
-export inline void ldebug_label(float2 localPosition, temp string text)
+export inline void ldebug_label(float2 localPosition, Color color, temp string text)
 {
-    ldebug_label(new float3(localPosition.x, 0f, localPosition.y), temp text);
+    ldebug_label(new float3(localPosition.x, 0f, localPosition.y), color, temp text);
+}
+
+export void debug_label(float3 position, Color color, char[] text)
+{
+    debug_label(position, color, &text);
+}
+
+export void ldebug_label(float3 localPosition, Color color, char[] text)
+{
+    ldebug_label(localPosition, color, &text);
 }
 
 [External("dequeue_command")] export int dequeue_command(any* data);

@@ -192,6 +192,7 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
                 SelectedPortPosition = default;
                 WirePlaceholder.gameObject.SetActive(false);
                 WireConnectorBlob.gameObject.SetActive(false);
+                DestroyingBlob.gameObject.SetActive(false);
             }
             else
             {
@@ -331,45 +332,6 @@ public class BuildingManager : Singleton<BuildingManager>, IUISetup, IUICleanup
         }
 
         return entity != Entity.Null;
-    }
-
-    static bool SelectPortOld(out Entity entity, out int port)
-    {
-        entity = Entity.Null;
-        port = -1;
-
-        UnityEngine.Ray ray = MainCamera.Camera.ScreenPointToRay(Input.mousePosition);
-
-        if (!SelectionManager.Raycast(ray, Layers.BuildingOrUnit, out Hit hit)) return false;
-
-        Entity hitEntity = hit.Entity.Entity;
-        if (!SelectionManager.IsMine(hitEntity))
-        {
-            return false;
-        }
-
-        if (!ConnectionManager.ClientOrDefaultWorld.EntityManager.HasComponent<Connector>(hitEntity))
-        {
-            return false;
-        }
-
-        Connector connector = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetComponentData<Connector>(hitEntity);
-        LocalTransform connectorTransform = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetComponentData<LocalTransform>(hitEntity);
-        Vector3 hitPoint = ray.GetPoint(hit.Distance);
-
-        float hitPortDistance = float.MaxValue;
-        for (int i = 0; i < connector.PortPositions.Length; i++)
-        {
-            float3 q = connectorTransform.TransformPoint(connector.PortPositions[i]);
-            float d = math.distance(q, hitPoint);
-            if (i == -1 || d < hitPortDistance)
-            {
-                hitPortDistance = d;
-                port = i;
-            }
-        }
-
-        return port != -1;
     }
 
     void HandleWirePlacement()

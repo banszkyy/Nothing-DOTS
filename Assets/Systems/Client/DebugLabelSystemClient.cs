@@ -18,7 +18,7 @@ public partial class DebugLabelSystemClient : SystemBase
         {
             if (_canvas == null)
             {
-                foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include))
+                foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include))
                 {
                     if (canvas.name != "UICanvas") continue;
                     _canvas = canvas.transform;
@@ -67,21 +67,7 @@ public partial class DebugLabelSystemClient : SystemBase
 
             for (int i = IsEnabled ? System.Math.Min(labels.Length, _instances.Count) - 1 : -1; i >= 0; i--)
             {
-                WorldLabel value = _instances[i];
-
-                if (value.TextMeshPro.text != labels[i].Text) value.TextMeshPro.text = labels[i].Text.ToString();
-
-                Vector3 screenPoint = MainCamera.Camera.WorldToScreenPoint(labels[i].Position);
-                bool isVisible = screenPoint.z > 0f;
-
-                if (value.gameObject.activeSelf != isVisible)
-                {
-                    value.gameObject.SetActive(isVisible);
-                }
-                if (!isVisible) continue;
-
-                screenPoint.z = 0f;
-                value.GetComponent<RectTransform>().anchoredPosition = screenPoint;
+                RefreshLabel(in labels.RefOf(i), _instances[i]);
             }
 
             for (int i = labels.Length; i < _instances.Count; i++)
@@ -93,9 +79,52 @@ public partial class DebugLabelSystemClient : SystemBase
             for (int i = _instances.Count; i < labels.Length; i++)
             {
                 GameObject o = Object.Instantiate(config.Prefab.Value, Vector3.zero, Quaternion.identity, _canvas);
-                _instances.Add(o.GetComponent<WorldLabel>());
+                var v = o.GetComponent<WorldLabel>();
+                _instances.Add(v);
+                RefreshLabel(in labels.RefOf(i), v);
             }
         }
+    }
+
+    static Color FromHex(string hex) => new(System.Convert.ToInt32(hex[1..3], 16) / 255f, System.Convert.ToInt32(hex[3..5], 16) / 255f, System.Convert.ToInt32(hex[5..7], 16) / 255f);
+    static readonly Color c000 = FromHex("#8e8e8e");
+    static readonly Color c001 = FromHex("#0A2FE5");
+    static readonly Color c010 = FromHex("#1FEE1A");
+    static readonly Color c011 = FromHex("#1AECEC");
+    static readonly Color c100 = FromHex("#E92319");
+    static readonly Color c101 = FromHex("#E011F1");
+    static readonly Color c110 = FromHex("#FFDF17");
+    static readonly Color c111 = FromHex("#FFFFFF");
+
+    static void RefreshLabel(in BufferedWorldLabel label, WorldLabel value)
+    {
+        Vector3 screenPoint = MainCamera.Camera.WorldToScreenPoint(label.Position);
+        bool isVisible = screenPoint.z > 0f;
+
+        if (value.gameObject.activeSelf != isVisible)
+        {
+            value.gameObject.SetActive(isVisible);
+        }
+        if (!isVisible) return;
+
+        Color color = label.Color switch
+        {
+            0b_000 => c000,
+            0b_001 => c001,
+            0b_010 => c010,
+            0b_011 => c011,
+            0b_100 => c100,
+            0b_101 => c101,
+            0b_110 => c110,
+            0b_111 => c111,
+            _ => new Color(1.0f, 1.0f, 1.0f),
+        };
+
+        if (value.TextMeshPro.text != label.Text) value.TextMeshPro.text = label.Text.ToString();
+        if (value.TextMeshPro.color != color) value.TextMeshPro.color = color;
+
+        screenPoint.z = 0f;
+        value.GetComponent<RectTransform>().anchoredPosition = screenPoint;
     }
 
     public void OnDisconnect()

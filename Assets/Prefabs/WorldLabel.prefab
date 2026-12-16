@@ -73,17 +73,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 
+  m_text: meow
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fc8e29814e978c0bd877cd9596176f2c, type: 2}
-  m_sharedMaterial: {fileID: -3869522180796138461, guid: fc8e29814e978c0bd877cd9596176f2c,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 27a948ac1729102169c69f97d62e43a1, type: 2}
+  m_sharedMaterial: {fileID: -785909037616407307, guid: 27a948ac1729102169c69f97d62e43a1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -130,12 +129,12 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
-  m_isRichText: 1
+  m_isRichText: 0
   m_EmojiFallbackSupport: 1
-  m_parseCtrlCharacters: 1
+  m_parseCtrlCharacters: 0
   m_isOrthographic: 1
   m_isCullingEnabled: 0
   m_horizontalMapping: 0

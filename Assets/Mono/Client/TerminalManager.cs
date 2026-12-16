@@ -621,11 +621,13 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
             return;
         }
 
-        if (!ConnectionManager.ClientOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.TryGetValue(processor.SourceFile, out CompiledSourceServer? source))
+        if (!ConnectionManager.ClientOrDefaultWorld.GetSystem<CompilerSystemServer>().CompiledSources.TryGetValue(processor.SourceFile, out CompiledSource<CompiledSourceVersionServer> sources))
         {
             ui.PanelHeap.style.display = DisplayStyle.None;
             return;
         }
+
+        CompiledSourceVersionServer source = sources.Get(processor.SourceVersion);
 
         ImmutableArray<HeapUtils.HeapBlock> blocks;
         DynamicBuffer<ProcessorMemoryBuffer> memory = ConnectionManager.ClientOrDefaultWorld.EntityManager.GetBuffer<ProcessorMemoryBuffer>(unitEntity, true);
@@ -820,10 +822,12 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
         }
 
         CompilerSystemServer compilerSystem = ConnectionManager.ServerOrDefaultWorld.GetExistingSystemManaged<CompilerSystemServer>();
-        if (compilerSystem.CompiledSources.TryGetValue(processor.SourceFile, out CompiledSourceServer? source))
+        if (!compilerSystem.CompiledSources.TryGetValue(processor.SourceFile, out var sources))
         {
-            runtimeException.DebugInformation = source.DebugInformation;
+            return true;
         }
+
+        runtimeException.DebugInformation = sources.Get(processor.SourceVersion).DebugInformation;
 
         return true;
     }
@@ -842,14 +846,13 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
         return true;
     }
 
-    static bool TryGetSouce(in Processor processor, [NotNullWhen(true)] out ICompiledSource? source)
+    static bool TryGetSource(in Processor processor, [NotNullWhen(true)] out ICompiledSourceVersion? source)
     {
         source = null;
-        if (processor.IsVersionLocked) return false;
 
         if (ConnectionManager.ClientOrDefaultWorld.IsClient())
         {
-            if (ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemClient>().TryGetSource(processor.SourceFile, out CompiledSourceClient? clientSource, ConnectionManager.ClientOrDefaultWorld.Unmanaged))
+            if (ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemClient>().TryGetSource(processor.SourceFile, processor.IsVersionLocked ? processor.SourceVersion : -1, out CompiledSourceClient? clientSource, ConnectionManager.ClientOrDefaultWorld.Unmanaged))
             {
                 source = clientSource;
                 return true;
@@ -857,10 +860,63 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
         }
         else
         {
-            if (ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemServer>().CompiledSources.TryGetValue(processor.SourceFile, out CompiledSourceServer? serverSource))
+            if (ConnectionManager.ClientOrDefaultWorld.GetExistingSystemManaged<CompilerSystemServer>().CompiledSources.TryGetValue(processor.SourceFile, out CompiledSource<CompiledSourceVersionServer> sources))
             {
-                source = serverSource;
+                source = processor.IsVersionLocked ? sources.TryGet(processor.SourceVersion) : sources.Latest;
+                return source is not null;
+            }
+        }
+
+        return false;
+    }
+
+    bool TryGetMemory(Entity unitEntity, [NotNullWhen(true)] ref byte[]? memory)
+    {
+        EntityManager entityManager = ConnectionManager.ClientOrDefaultWorld.EntityManager;
+
+        if (memory is null)
+        {
+            if (ConnectionManager.ClientOrDefaultWorld.Unmanaged.IsLocal())
+            {
+                ReadOnlySpan<byte> localMemory = entityManager.GetBuffer<ProcessorMemoryBuffer>(unitEntity, true).AsReadOnlySpan();
+                memory = localMemory.ToArray();
                 return true;
+            }
+            else
+            {
+                _memoryDownloadProgress ??= new ProgressRecord<(int, int)>(null);
+
+                if (_memoryDownloadTask is null)
+                {
+                    if (!TryDownloadMemory())
+                    {
+                        Debug.LogError($"{DebugEx.ClientPrefix} Cannot download memory");
+                    }
+                }
+
+                if (_memoryDownloadTask is not null)
+                {
+                    Awaitable<RemoteFile>.Awaiter awaiter = _memoryDownloadTask.GetAwaiter();
+                    if (awaiter.IsCompleted)
+                    {
+                        Debug.Log($"{DebugEx.ClientPrefix} Memory loaded");
+                        RemoteFile result = awaiter.GetResult();
+                        switch (result.Status)
+                        {
+                            case FileResponseStatus.NotFound:
+                            case FileResponseStatus.Unknown:
+                            case FileResponseStatus.HoldOn:
+                            case FileResponseStatus.ErrorDisconnected:
+                            case FileResponseStatus.ErrorInvalidTransaction:
+                                break;
+                            case FileResponseStatus.OK:
+                            case FileResponseStatus.NotChanged:
+                            default:
+                                memory = result.Data.Data;
+                                return true;
+                        }
+                    }
+                }
             }
         }
 
@@ -871,7 +927,6 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
     {
         EntityManager entityManager = ConnectionManager.ClientOrDefaultWorld.EntityManager;
         Processor processor = entityManager.GetComponentData<Processor>(unitEntity);
-        ReadOnlySpan<byte> localMemory = entityManager.GetBuffer<ProcessorMemoryBuffer>(unitEntity, true).AsReadOnlySpan();
 
         if (_memoryDownloadProgress is null && !processor.IsVersionLocked && _analyzeMemoryTask == null)
         {
@@ -1034,7 +1089,7 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
         }
         else
         {
-            if (TryGetSouce(in processor, out ICompiledSource? source))
+            if (TryGetSource(in processor, out ICompiledSourceVersion? source))
             {
                 void SyncDiagnosticItems(VisualElement container, IEnumerable<Diagnostic> diagnostics, DiagnosticsLevel parentLevel)
                 {
@@ -1245,53 +1300,6 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
                         case Signal.UserCrash:
                             SetStatus("\udb80\udd5a", "User-crashed", "error");
                             isErrored = true;
-                            if (_memory is null)
-                            {
-                                if (ConnectionManager.ClientOrDefaultWorld.Unmanaged.IsLocal())
-                                {
-                                    _memory = localMemory.ToArray();
-                                }
-                                else
-                                {
-                                    _memoryDownloadProgress ??= new ProgressRecord<(int, int)>(null);
-
-                                    if (_memoryDownloadTask is null)
-                                    {
-                                        if (!TryDownloadMemory())
-                                        {
-                                            Debug.LogError($"{DebugEx.ClientPrefix} Cannot download memory");
-                                        }
-                                    }
-
-                                    if (_memoryDownloadTask is not null)
-                                    {
-                                        Awaitable<RemoteFile>.Awaiter awaiter = _memoryDownloadTask.GetAwaiter();
-                                        if (awaiter.IsCompleted)
-                                        {
-                                            Debug.Log($"{DebugEx.ClientPrefix} Memory loaded");
-                                            RemoteFile result = awaiter.GetResult();
-                                            switch (result.Status)
-                                            {
-                                                case FileResponseStatus.NotFound:
-                                                case FileResponseStatus.Unknown:
-                                                case FileResponseStatus.HoldOn:
-                                                case FileResponseStatus.ErrorDisconnected:
-                                                case FileResponseStatus.ErrorInvalidTransaction:
-                                                    break;
-                                                case FileResponseStatus.OK:
-                                                case FileResponseStatus.NotChanged:
-                                                default:
-                                                    _memory = result.Data.Data;
-                                                    break;
-                                            }
-                                        }
-                                        else
-                                        {
-                                            SetStatus("\udb80\udd5a", "User-crashed (loading memory)", "error");
-                                        }
-                                    }
-                                }
-                            }
                             break;
                         case Signal.StackOverflow:
                             SetStatus("\udb80\udd5a", "Crashed", "error");
@@ -1319,6 +1327,7 @@ public class TerminalManager : Singleton<TerminalManager>, IUISetup<Entity>, IUI
 
                     if (isErrored)
                     {
+                        TryGetMemory(unitEntity, ref _memory);
                         if (processor.Signal == Signal.UserCrash && false)
                         {
                             string? message = HeapUtils.GetString(_memory, processor.Crash);

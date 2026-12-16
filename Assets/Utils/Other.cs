@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
 public static partial class Utils
 {
-    [BurstCompile]
     public static ref T GetSystem<T>(this WorldUnmanaged world) where T : unmanaged, ISystem => ref world.GetUnsafeSystemRef<T>(world.GetExistingUnmanagedSystem<T>());
 
     public static T GetSystem<T>(this World world) where T : ComponentSystemBase => world.GetExistingSystemManaged<T>();
@@ -84,7 +82,6 @@ public static partial class Utils
         return -1;
     }
 
-    [BurstCompile]
     public static unsafe void NextNonce(this ref Unity.Mathematics.Random random, byte* buffer, int length)
     {
         for (int i = 0; i < length; i++)
@@ -93,10 +90,8 @@ public static partial class Utils
         }
     }
 
-    [BurstCompile]
     public static byte NextByte(this ref Unity.Mathematics.Random random) => (byte)random.NextInt(byte.MinValue, byte.MaxValue);
 
-    [BurstCompile]
     public static byte NextAlphanumeric(this ref Unity.Mathematics.Random random) => random.NextInt(0, 2) switch
     {
         0 => (byte)random.NextInt('a', 'z'),
@@ -105,7 +100,6 @@ public static partial class Utils
         _ => throw new UnreachableException(),
     };
 
-    [BurstCompile]
     public static float Distance(in float3 point, in float3x2 line)
     {
         float a = math.distance(line.c0, line.c1);
@@ -171,4 +165,6 @@ public static partial class Utils
         while (v[i] is (byte)' ' or (byte)'\r' or (byte)'\n' or (byte)'\t') i++;
         return v[i..];
     }
+
+    public static TValue Ensure<TKey, TValue>(this Dictionary<TKey, TValue> dictionary, TKey key, Func<TValue> factory) => dictionary.TryGetValue(key, out TValue v) ? v : (dictionary[key] = factory());
 }

@@ -779,22 +779,7 @@ static class SaveManager
             {
                 writer.Write(v.Key.Name);
                 writer.Write(v.Key.Source.ConnectionId.Value);
-
-                if (v.Value.Code.HasValue && v.Value.GeneratedFunctions!.Value.Length == 0)
-                {
-                    writer.Write(true);
-                    writer.WriteArray(v.Value.Code.Value);
-                    writer.Write(v.Value.CompiledVersion);
-                    writer.Write(v.Value.HotReloadVersion);
-                    writer.Write(v.Value.IsSuccess);
-                    writer.Write(v.Value.LatestVersion);
-                    writer.Write((int)v.Value.Status);
-                    writer.WriteArray(v.Value.UnitCommandDefinitions!.Value);
-                }
-                else
-                {
-                    writer.Write(false);
-                }
+                throw new NotImplementedException();
             });
         }
 
@@ -987,33 +972,7 @@ static class SaveManager
             return new FileId(reader.ReadFixedString128(), new NetcodeEndPoint(new NetworkId() { Value = reader.ReadInt() }, Entity.Null));
         }))
         {
-            bool ok = reader.ReadBool();
-            var v = new CompiledSourceServer(
-                source,
-                default,
-                1,
-                1,
-                CompilationStatus.Scheduled,
-                0,
-                false,
-                default,
-                default,
-                default,
-                new Vibrissa.DiagnosticsCollection()
-            );
-
-            if (ok)
-            {
-                v.Code = reader.ReadNativeArray<Vibrissa.Runtime.Bytecode.Instruction>(Allocator.Persistent);
-                v.CompiledVersion = reader.ReadLong();
-                v.HotReloadVersion = reader.ReadLong();
-                v.IsSuccess = reader.ReadBool();
-                v.LatestVersion = reader.ReadLong();
-                v.Status = (CompilationStatus)reader.ReadInt();
-                v.UnitCommandDefinitions = reader.ReadNativeArray<UnitCommandDefinition>(Allocator.Persistent);
-            }
-
-            compilerSystem.CompiledSources.Add(source, v);
+            throw new NotImplementedException();
         }
 
         Dictionary<Entity, Entity> deserializedEntities = new();
@@ -1128,9 +1087,6 @@ static class SaveManager
             }
         };
 
-        while (compilerSystem.CompiledSources.Any(v => v.Value.Status != CompilationStatus.Done))
-        {
-            serverWorld.Update();
-        }
+        throw new NotImplementedException();
     }
 }

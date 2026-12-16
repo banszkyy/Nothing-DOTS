@@ -46,7 +46,7 @@ public partial class CompilerSystemServer : SystemBase
         //},
     };
 
-    [NotNull] public readonly Dictionary<FileId, CompiledSourceServer>? CompiledSources = new();
+    public readonly Dictionary<FileId, CompiledSource<CompiledSourceVersionServer>> CompiledSources = new();
 
     readonly List<(Task, CancellationTokenSource)> Tasks = new();
 
@@ -63,68 +63,92 @@ public partial class CompilerSystemServer : SystemBase
 
             Debug.Log($"{DebugEx.ClientPrefix} Received compilation status request for \"{command.ValueRO.FileName}\"");
 
-            if (!CompiledSources.TryGetValue(command.ValueRO.FileName, out var source))
+            if (!CompiledSources.TryGetValue(command.ValueRO.FileName, out CompiledSource<CompiledSourceVersionServer> source))
             { continue; }
 
-            SendCompilationStatus(source, commandBuffer, request.ValueRO.SourceConnection);
+            if (command.ValueRO.Version < 0)
+            {
+                CompiledSourceVersionServer sourceVersion = source.Latest;
+                SendCompilationStatus(sourceVersion, commandBuffer, request.ValueRO.SourceConnection);
+            }
+            else
+            {
+                CompiledSourceVersionServer? sourceVersion = source.TryGet(command.ValueRO.Version);
+                if (sourceVersion is null)
+                { continue; }
+
+                SendCompilationStatus(sourceVersion, commandBuffer, request.ValueRO.SourceConnection);
+            }
         }
 
-        foreach ((FileId file, CompiledSourceServer source) in CompiledSources)
+        foreach (CompiledSource<CompiledSourceVersionServer> source in CompiledSources.Values)
         {
-            lock (source)
+            foreach (CompiledSourceVersionServer sourceVersion in source.All)
             {
-                switch (source.Status)
+                lock (sourceVersion)
                 {
-                    case CompilationStatus.None:
-                        break;
-                    case CompilationStatus.Scheduled:
-                        source.Status = CompilationStatus.Compiling;
-                        CancellationTokenSource cancellationTokenSource = new();
-                        Tasks.Add((Task.Factory.StartNew(static v => CompileSourceTask(((FileId, bool, CompiledSourceServer, CancellationToken))v), (file, false, source, cancellationTokenSource.Token), cancellationTokenSource.Token, TaskCreationOptions.None, TaskScheduler.Default)
-                            .ContinueWith(task =>
-                            {
-                                if (task.IsCanceled || (task.Exception is not null && task.Exception.InnerExceptions.Count == 1 && task.Exception.InnerExceptions[0] is TaskCanceledException))
-                                { Debug.LogWarning($"{DebugEx.ServerPrefix} Compilation task cancelled"); }
-                                else if (task.IsFaulted)
+                    switch (sourceVersion.Status)
+                    {
+                        case CompilationStatus.None:
+                            break;
+                        case CompilationStatus.Scheduled:
+                            sourceVersion.Status = CompilationStatus.Compiling;
+                            CancellationTokenSource cancellationTokenSource = new();
+                            Tasks.Add((Task.Factory.StartNew(static v => CompileSourceTask(((FileId, bool, CompiledSource<CompiledSourceVersionServer>, CompiledSourceVersionServer, CancellationToken))v), (source.File, false, source, sourceVersion, cancellationTokenSource.Token), cancellationTokenSource.Token, TaskCreationOptions.None, TaskScheduler.Default)
+                                .ContinueWith(task =>
                                 {
-                                    foreach (Exception? ex in task.Exception!.Flatten().InnerExceptions)
+                                    if (task.IsCanceled || (task.Exception is not null && task.Exception.InnerExceptions.Count == 1 && task.Exception.InnerExceptions[0] is TaskCanceledException))
+                                    { Debug.LogWarning($"{DebugEx.ServerPrefix} Compilation task cancelled"); }
+                                    else if (task.IsFaulted)
                                     {
-                                        Debug.LogException(ex);
+                                        foreach (Exception? ex in task.Exception!.Flatten().InnerExceptions)
+                                        {
+                                            Debug.LogException(ex);
+                                        }
                                     }
-                                }
-                            }, TaskScheduler.Default), cancellationTokenSource));
-                        if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
-                        SendCompilationStatus(source, commandBuffer);
-                        break;
-                    case CompilationStatus.Compiling:
-                    case CompilationStatus.Uploading:
-                    case CompilationStatus.Generating:
-                        break;
-                    case CompilationStatus.Generated:
-                        source.Status = CompilationStatus.Done;
-
-                        if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
-                        SendCompilationStatus(source, commandBuffer);
-                        SendDiagnostics(source, commandBuffer);
-                        break;
-                    case CompilationStatus.Done:
-                        if (source.CompiledVersion < source.LatestVersion)
-                        {
-                            Debug.Log($"{DebugEx.ServerPrefix} [{nameof(CompilerSystemServer)}] Source version changed ({source.CompiledVersion} -> {source.LatestVersion}), recompiling \"{source.SourceFile}\"");
-                            source.Status = CompilationStatus.Scheduled;
+                                }, TaskScheduler.Default), cancellationTokenSource));
                             if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
-                            SendCompilationStatus(source, commandBuffer);
-                        }
-                        break;
-                    default:
-                        throw new UnreachableException();
-                }
+                            SendCompilationStatus(sourceVersion, commandBuffer);
+                            break;
+                        case CompilationStatus.Compiling:
+                        case CompilationStatus.Uploading:
+                        case CompilationStatus.Generating:
+                            break;
+                        case CompilationStatus.Generated:
+                            sourceVersion.Status = CompilationStatus.Done;
 
-                if (source.StatusChanged && source.LastStatusSync + 0.5d < SystemAPI.Time.ElapsedTime)
-                {
-                    if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
-                    SendCompilationStatus(source, commandBuffer);
+                            if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
+                            SendCompilationStatus(sourceVersion, commandBuffer);
+                            SendDiagnostics(sourceVersion, commandBuffer);
+                            break;
+                        case CompilationStatus.Done:
+                            break;
+                        default:
+                            throw new UnreachableException();
+                    }
+
+                    if (sourceVersion.StatusChanged && sourceVersion.LastStatusSync + 0.5d < SystemAPI.Time.ElapsedTime)
+                    {
+                        if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
+                        SendCompilationStatus(sourceVersion, commandBuffer);
+                    }
                 }
+            }
+
+            if (source.Latest.Version < source.LatestVersion)
+            {
+                Debug.Log($"{DebugEx.ServerPrefix} [{nameof(CompilerSystemServer)}] Source version changed ({source.Latest.Version} -> {source.LatestVersion}), recompiling \"{source.File}\"");
+                CompiledSourceVersionServer v = AddEmpty(source.File, source.LatestVersion);
+                if (!commandBuffer.IsCreated) commandBuffer = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>().CreateCommandBuffer(World.Unmanaged);
+                SendCompilationStatus(v, commandBuffer);
+            }
+        }
+
+        for (int i = 0; i < Tasks.Count; i++)
+        {
+            if (Tasks[i].Item1.IsCompleted)
+            {
+                Tasks.RemoveAtSwapBack(i--);
             }
         }
     }
@@ -151,7 +175,7 @@ public partial class CompilerSystemServer : SystemBase
         }
     }
 
-    void SendCompilationStatus(CompiledSourceServer source, EntityCommandBuffer commandBuffer, Entity connectionEntity = default)
+    void SendCompilationStatus(CompiledSourceVersionServer source, EntityCommandBuffer commandBuffer, Entity connectionEntity = default)
     {
         source.LastStatusSync = SystemAPI.Time.ElapsedTime;
         source.StatusChanged = false;
@@ -161,15 +185,14 @@ public partial class CompilerSystemServer : SystemBase
         {
             NetcodeUtils.CreateRPC(commandBuffer, World.Unmanaged, new CompilerStatusRpc()
             {
-                FileName = source.SourceFile,
+                File = source.File,
+                Version = source.Version,
                 Status = source.Status,
                 Progress = source.Progress,
                 IsSuccess = source.IsSuccess,
-                CompiledVersion = source.CompiledVersion,
-                LatestVersion = source.LatestVersion,
                 UnitCommands = source.UnitCommandDefinitions?.Length ?? 0,
             }, connectionEntity);
-            if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} [{nameof(CompilerSystemServer)}] Sending compilation status for {source.SourceFile} to {source.SourceFile.Source}");
+            if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} [{nameof(CompilerSystemServer)}] Sending compilation status for {source.File} to {source.File.Source}");
         }
 
         if (source.IsSuccess && source.UnitCommandDefinitions.HasValue)
@@ -186,7 +209,8 @@ public partial class CompilerSystemServer : SystemBase
                 }
                 NetcodeUtils.CreateRPC(commandBuffer, World.Unmanaged, new UnitCommandDefinitionRpc()
                 {
-                    FileName = source.SourceFile,
+                    File = source.File,
+                    Version = source.Version,
                     Index = i,
                     Id = item.Id,
                     Label = item.Label,
@@ -199,7 +223,8 @@ public partial class CompilerSystemServer : SystemBase
         {
             NetcodeUtils.CreateRPC(commandBuffer, World.Unmanaged, new CompilerSubstatusRpc()
             {
-                FileName = source.SourceFile,
+                File = source.File,
+                Version = source.Version,
                 SubFileName = name,
                 CurrentProgress = value.Progress.Current,
                 TotalProgress = value.Progress.Total,
@@ -207,7 +232,7 @@ public partial class CompilerSystemServer : SystemBase
         }
     }
 
-    void SendDiagnostic(Diagnostic diagnostic, CompiledSourceServer source, EntityCommandBuffer commandBuffer, Dictionary<Diagnostic, uint> diagnosticIds, ref uint diagnosticIdCounter, uint parent)
+    void SendDiagnostic(Diagnostic diagnostic, CompiledSourceVersionServer source, EntityCommandBuffer commandBuffer, Dictionary<Diagnostic, uint> diagnosticIds, ref uint diagnosticIdCounter, uint parent)
     {
         if (World.Unmanaged.IsLocal()) return;
 
@@ -229,9 +254,10 @@ public partial class CompilerSystemServer : SystemBase
 
         NetcodeUtils.CreateRPC(commandBuffer, World.Unmanaged, new CompilationAnalysticsRpc()
         {
+            Version = source.Version,
+            File = source.File,
             Id = id,
             Parent = parent,
-            Source = source.SourceFile,
             FileName = file,
             Position = position.Range.ToMutable(),
             AbsolutePosition = position.AbsoluteRange.ToMutable(),
@@ -245,7 +271,7 @@ public partial class CompilerSystemServer : SystemBase
         }
     }
 
-    void SendDiagnostics(CompiledSourceServer source, EntityCommandBuffer commandBuffer)
+    void SendDiagnostics(CompiledSourceVersionServer source, EntityCommandBuffer commandBuffer)
     {
         if (World.Unmanaged.IsLocal()) return;
 
@@ -267,8 +293,9 @@ public partial class CompilerSystemServer : SystemBase
 
             NetcodeUtils.CreateRPC(commandBuffer, World.Unmanaged, new CompilationAnalysticsRpc()
             {
+                File = source.File,
+                Version = source.Version,
                 Id = 0,
-                Source = source.SourceFile,
                 Level = item.Level,
                 Message = item.Message,
             });
@@ -349,227 +376,234 @@ public partial class CompilerSystemServer : SystemBase
     }
 
     [IgnoredByDeepProfiler]
-    static void CompileSourceTask((FileId File, bool Force, CompiledSourceServer Source, CancellationToken CancellationToken) args)
+    static void CompileSourceTask((FileId File, bool Force, CompiledSource<CompiledSourceVersionServer> Source, CompiledSourceVersionServer SourceVersion, CancellationToken CancellationToken) args)
     {
         using ProfilerMarker.AutoScope _m = _markerCompiler.Auto();
 
-        (FileId file, bool force, CompiledSourceServer source, CancellationToken cancellationToken) = args;
+        (FileId file, bool force, CompiledSource<CompiledSourceVersionServer> source, CompiledSourceVersionServer sourceVersion, CancellationToken cancellationToken) = args;
 
-        Uri sourceUri = file.ToUri();
-        if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} [{nameof(CompilerSystemServer)}] Compilation started for \"{sourceUri}\" ...");
-
-        lock (source)
-        {
-            source.Diagnostics = new DiagnosticsCollection();
-            source.Status = CompilationStatus.Uploading;
-            source.StatusChanged = true;
-        }
-
-        List<ProgressRecord<(int, int)>> progresses = new();
-
-        ImmutableArray<UserDefinedAttribute> attributes = GetUserAttributes();
-
-        CompilerResult compiled = CompilerResult.MakeEmpty(sourceUri);
-        BytecodeGeneratorResult generated = new()
-        {
-            Code = ImmutableArray<Instruction>.Empty,
-            DebugInfo = null,
-        };
         try
         {
-            IExternalFunction[] externalFunctions = ProcessorAPI.GenerateManagedExternalFunctions();
+            Uri sourceUri = file.ToUri();
+            if (EnableLogging) Debug.Log($"{DebugEx.ServerPrefix} [{nameof(CompilerSystemServer)}] Compilation started for \"{sourceUri}\" ...");
 
-            //Debug.Log($"{DebugEx.ServerPrefix} Compiling {sourceUri} ...");
-
-            lock (source)
+            lock (sourceVersion)
             {
-                source.Status = CompilationStatus.Uploading;
-                source.StatusChanged = true;
+                sourceVersion.Diagnostics = new DiagnosticsCollection();
+                sourceVersion.Status = CompilationStatus.Uploading;
+                sourceVersion.StatusChanged = true;
             }
 
-            using (ProfilerMarker.AutoScope _2 = _markerCompilerCompilation.Auto())
+            List<ProgressRecord<(int, int)>> progresses = new();
+
+            ImmutableArray<UserDefinedAttribute> attributes = GetUserAttributes();
+
+            CompilerResult compiled = CompilerResult.MakeEmpty(sourceUri);
+            BytecodeGeneratorResult generated = new()
             {
-                compiled = StatementCompiler.CompileFile(
-                    sourceUri.ToString(),
-                    new CompilerSettings(CompilerSettings)
-                    {
-                        UserDefinedAttributes = attributes,
-                        ExternalFunctions = externalFunctions.ToImmutableArray(),
-                        SourceProviders = ImmutableArray.Create<ISourceProvider>(
-                            new NetcodeSourceProvider(source, progresses, EnableLogging)
-                        ),
-                        CancellationToken = cancellationToken,
-                    },
-                    source.Diagnostics
-                );
-            }
-
-            lock (source)
+                Code = ImmutableArray<Instruction>.Empty,
+                DebugInfo = null,
+            };
+            try
             {
-                source.Status = CompilationStatus.Generating;
-                source.StatusChanged = true;
-            }
+                IExternalFunction[] externalFunctions = ProcessorAPI.GenerateManagedExternalFunctions();
 
-            cancellationToken.ThrowIfCancellationRequested();
+                //Debug.Log($"{DebugEx.ServerPrefix} Compiling {sourceUri} ...");
 
-            //Debug.Log($"{DebugEx.ServerPrefix} Generating \"{sourceUri}\" ...");
-
-            using (ProfilerMarker.AutoScope _2 = _markerCompilerGeneration.Auto())
-            {
-                generated = CodeGeneratorForMain.Generate(
-                    compiled,
-                    new MainGeneratorSettings(GeneratorSettings)
-                    {
-                        CancellationToken = cancellationToken,
-                    },
-                    null,
-                    source.Diagnostics
-                );
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            //if (file.Name == "unit-6.vi")
-            //{
-            //    const string _out = "/home/bb/Projects/BBLang/Core/Utility/out2.il";
-            //    System.IO.File.WriteAllBytes(_out, Array.Empty<byte>());
-            //    using System.IO.FileStream stream = System.IO.File.OpenWrite(_out);
-            //    using System.IO.StreamWriter writer = new(stream);
-            //    generated.CodeEmitter.WriteTo(writer, false);
-            //    Debug.Log($"Bytecode has been written to {_out}");
-            //}
-
-            //using (StreamWriter stringWriter = new($"/home/bb/Projects/BBLang/Core/out-{DateTime.Now:O}-{file.Name.ToString().Replace('/', '_')}.vi"))
-            //{
-            //    stringWriter.WriteLine(compiled.Stringify());
-            //    if (!generated.ILGeneratorBuilders.IsDefault)
-            //    {
-            //        foreach (string builder in generated.ILGeneratorBuilders)
-            //        {
-            //            stringWriter.WriteLine(builder);
-            //        }
-            //    }
-            //}
-
-            //Debug.Log($"{DebugEx.ServerPrefix} {sourceUri} done");
-        }
-        catch (LanguageExceptionAt exception)
-        {
-            lock (source)
-            {
-                source.IsSuccess = false;
-                source.Diagnostics.Add(exception.ToDiagnostic());
-            }
-        }
-        catch (LanguageException exception)
-        {
-            lock (source)
-            {
-                source.IsSuccess = false;
-                source.Diagnostics.Add(exception.ToDiagnostic());
-            }
-        }
-        catch (TaskCanceledException)
-        {
-            Debug.LogWarning($"{DebugEx.ServerPrefix} Compilation canceled");
-            source.Status = CompilationStatus.Generated;
-            source.StatusChanged = true;
-            source.Progress = float.NaN;
-            return;
-        }
-
-        if (source.Diagnostics.HasErrors)
-        {
-            lock (source)
-            {
-                //Debug.Log($"{DebugEx.ServerPrefix} Updating source version ({source.SourceFile} {source.CompiledVersion} -> {source.LatestVersion})");
-
-                source.Status = CompilationStatus.Generated;
-                source.Compiled = compiled;
-                source.Generated = generated;
-                source.CompiledVersion = source.LatestVersion;
-                source.IsSuccess = false;
-
-                source.DebugInformation = new CompiledDebugInformation(null);
-                source.Code?.Dispose();
-                source.Code = default;
-                source.GeneratedFunctions?.Dispose();
-                source.GeneratedFunctions = default;
-                source.UnitCommandDefinitions?.Dispose();
-                source.UnitCommandDefinitions = default;
-
-                source.Progress = float.NaN;
-            }
-        }
-        else
-        {
-            lock (source)
-            {
-                source.Compiled = compiled;
-                source.Generated = generated;
-                source.DebugInformation = new CompiledDebugInformation(generated.DebugInfo);
-                source.Code?.Dispose();
-                source.Code = new NativeArray<Instruction>(generated.Code.ToArray(), Allocator.Persistent);
-                source.GeneratedFunctions?.Dispose();
-                source.GeneratedFunctions = new NativeArray<ExternalFunctionScopedSync>(generated.GeneratedUnmanagedFunctions.ToArray(), Allocator.Persistent);
-                source.UnitCommandDefinitions?.Dispose();
-                List<UnitCommandDefinition> commandDefinitions = new();
-                foreach (CompiledStruct @struct in source.Compiled.Structs)
+                lock (sourceVersion)
                 {
-                    if (!@struct.Definition.Attributes.TryGetAttribute("UnitCommand", out AttributeDecorator? structAttribute))
-                    { continue; }
-
-                    if (structAttribute.Parameters[0] is not IntLiteralExpression idArgument) continue;
-                    if (structAttribute.Parameters[1] is not StringLiteralExpression nameArgument) continue;
-
-                    FixedList32Bytes<UnitCommandParameter> parameterTypes = new();
-                    bool ok = true;
-
-                    foreach (CompiledField field in @struct.Fields)
-                    {
-                        if (!field.Definition.Attributes.TryGetAttribute("Context", out AttributeDecorator? attribute)) continue;
-                        if (attribute.Parameters[0] is not StringLiteralExpression stringLiteral) continue;
-                        switch (stringLiteral.Value)
-                        {
-                            case "position2":
-                                parameterTypes.Add(UnitCommandParameter.Position2);
-                                break;
-                            case "position3":
-                                parameterTypes.Add(UnitCommandParameter.Position3);
-                                break;
-                            default:
-                                Debug.LogError($"{DebugEx.ServerPrefix} Invalid unit command field context `{stringLiteral.Value}`");
-                                ok = false;
-                                break;
-                        }
-                    }
-
-                    if (!ok) continue;
-
-                    commandDefinitions.Add(new(idArgument.Value, nameArgument.Value, parameterTypes));
+                    sourceVersion.Status = CompilationStatus.Uploading;
+                    sourceVersion.StatusChanged = true;
                 }
-                source.UnitCommandDefinitions = new(commandDefinitions.ToArray(), Allocator.Persistent);
 
-                source.Status = CompilationStatus.Generated;
-                //Debug.Log($"{DebugEx.ServerPrefix} Updating source version ({source.SourceFile} {source.CompiledVersion} -> {source.LatestVersion})");
-                source.CompiledVersion = source.LatestVersion;
-                source.IsSuccess = true;
-                source.Progress = float.NaN;
+                using (ProfilerMarker.AutoScope _2 = _markerCompilerCompilation.Auto())
+                {
+                    compiled = StatementCompiler.CompileFile(
+                        sourceUri.ToString(),
+                        new CompilerSettings(CompilerSettings)
+                        {
+                            UserDefinedAttributes = attributes,
+                            ExternalFunctions = externalFunctions.ToImmutableArray(),
+                            SourceProviders = ImmutableArray.Create<ISourceProvider>(
+                                new NetcodeSourceProvider(sourceVersion, progresses, EnableLogging)
+                            ),
+                            CancellationToken = cancellationToken,
+                        },
+                        sourceVersion.Diagnostics
+                    );
+                }
+
+                lock (sourceVersion)
+                {
+                    sourceVersion.Status = CompilationStatus.Generating;
+                    sourceVersion.StatusChanged = true;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                //Debug.Log($"{DebugEx.ServerPrefix} Generating \"{sourceUri}\" ...");
+
+                using (ProfilerMarker.AutoScope _2 = _markerCompilerGeneration.Auto())
+                {
+                    generated = CodeGeneratorForMain.Generate(
+                        compiled,
+                        new MainGeneratorSettings(GeneratorSettings)
+                        {
+                            CancellationToken = cancellationToken,
+                        },
+                        null,
+                        sourceVersion.Diagnostics
+                    );
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                //if (file.Name == "unit-6.vi")
+                //{
+                //    const string _out = "/home/bb/Projects/BBLang/Core/Utility/out2.il";
+                //    System.IO.File.WriteAllBytes(_out, Array.Empty<byte>());
+                //    using System.IO.FileStream stream = System.IO.File.OpenWrite(_out);
+                //    using System.IO.StreamWriter writer = new(stream);
+                //    generated.CodeEmitter.WriteTo(writer, false);
+                //    Debug.Log($"Bytecode has been written to {_out}");
+                //}
+
+                //using (StreamWriter stringWriter = new($"/home/bb/Projects/BBLang/Core/out-{DateTime.Now:O}-{file.Name.ToString().Replace('/', '_')}.vi"))
+                //{
+                //    stringWriter.WriteLine(compiled.Stringify());
+                //    if (!generated.ILGeneratorBuilders.IsDefault)
+                //    {
+                //        foreach (string builder in generated.ILGeneratorBuilders)
+                //        {
+                //            stringWriter.WriteLine(builder);
+                //        }
+                //    }
+                //}
+
+                //Debug.Log($"{DebugEx.ServerPrefix} {sourceUri} done");
+            }
+            catch (LanguageExceptionAt exception)
+            {
+                lock (sourceVersion)
+                {
+                    sourceVersion.IsSuccess = false;
+                    sourceVersion.Diagnostics.Add(exception.ToDiagnostic());
+                }
+            }
+            catch (LanguageException exception)
+            {
+                lock (sourceVersion)
+                {
+                    sourceVersion.IsSuccess = false;
+                    sourceVersion.Diagnostics.Add(exception.ToDiagnostic());
+                }
+            }
+            catch (TaskCanceledException)
+            {
+                Debug.LogWarning($"{DebugEx.ServerPrefix} Compilation canceled");
+                lock (sourceVersion)
+                {
+                    sourceVersion.Status = CompilationStatus.Generated;
+                    sourceVersion.StatusChanged = true;
+                    sourceVersion.Progress = float.NaN;
+                }
+                return;
+            }
+
+            if (sourceVersion.Diagnostics.HasErrors)
+            {
+                lock (sourceVersion)
+                {
+                    //Debug.Log($"{DebugEx.ServerPrefix} Updating source version ({source.SourceFile} {source.CompiledVersion} -> {source.LatestVersion})");
+
+                    sourceVersion.Status = CompilationStatus.Generated;
+                    sourceVersion.Compiled = compiled;
+                    sourceVersion.Generated = generated;
+                    sourceVersion.IsSuccess = false;
+
+                    sourceVersion.DebugInformation = new CompiledDebugInformation(null);
+                    sourceVersion.Code?.Dispose();
+                    sourceVersion.Code = default;
+                    sourceVersion.GeneratedFunctions?.Dispose();
+                    sourceVersion.GeneratedFunctions = default;
+                    sourceVersion.UnitCommandDefinitions?.Dispose();
+                    sourceVersion.UnitCommandDefinitions = default;
+
+                    sourceVersion.Progress = float.NaN;
+                }
+            }
+            else
+            {
+                lock (sourceVersion)
+                {
+                    sourceVersion.Compiled = compiled;
+                    sourceVersion.Generated = generated;
+                    sourceVersion.DebugInformation = new CompiledDebugInformation(generated.DebugInfo);
+                    sourceVersion.Code?.Dispose();
+                    sourceVersion.Code = new NativeArray<Instruction>(generated.Code.ToArray(), Allocator.Persistent);
+                    sourceVersion.GeneratedFunctions?.Dispose();
+                    sourceVersion.GeneratedFunctions = new NativeArray<ExternalFunctionScopedSync>(generated.GeneratedUnmanagedFunctions.ToArray(), Allocator.Persistent);
+
+                    sourceVersion.UnitCommandDefinitions?.Dispose();
+                    List<UnitCommandDefinition> commandDefinitions = new();
+                    foreach (CompiledStruct @struct in sourceVersion.Compiled.Structs)
+                    {
+                        if (!@struct.Definition.Attributes.TryGetAttribute("UnitCommand", out AttributeDecorator? structAttribute))
+                        { continue; }
+
+                        if (structAttribute.Parameters[0] is not IntLiteralExpression idArgument) continue;
+                        if (structAttribute.Parameters[1] is not StringLiteralExpression nameArgument) continue;
+
+                        FixedList32Bytes<UnitCommandParameter> parameterTypes = new();
+                        bool ok = true;
+
+                        foreach (CompiledField field in @struct.Fields)
+                        {
+                            if (!field.Definition.Attributes.TryGetAttribute("Context", out AttributeDecorator? attribute)) continue;
+                            if (attribute.Parameters[0] is not StringLiteralExpression stringLiteral) continue;
+                            switch (stringLiteral.Value)
+                            {
+                                case "position2":
+                                    parameterTypes.Add(UnitCommandParameter.Position2);
+                                    break;
+                                case "position3":
+                                    parameterTypes.Add(UnitCommandParameter.Position3);
+                                    break;
+                                default:
+                                    Debug.LogError($"{DebugEx.ServerPrefix} Invalid unit command field context `{stringLiteral.Value}`");
+                                    ok = false;
+                                    break;
+                            }
+                        }
+
+                        if (!ok) continue;
+
+                        commandDefinitions.Add(new(idArgument.Value, nameArgument.Value, parameterTypes));
+                    }
+                    sourceVersion.UnitCommandDefinitions = new(commandDefinitions.ToArray(), Allocator.Persistent);
+
+                    sourceVersion.Status = CompilationStatus.Generated;
+                    //Debug.Log($"{DebugEx.ServerPrefix} Updating source version ({source.SourceFile} {source.CompiledVersion} -> {source.LatestVersion})");
+                    sourceVersion.IsSuccess = true;
+                    sourceVersion.Progress = float.NaN;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+            lock (sourceVersion)
+            {
+                sourceVersion.Status = CompilationStatus.Generated;
+                sourceVersion.StatusChanged = true;
+                sourceVersion.IsSuccess = false;
+                sourceVersion.Progress = float.NaN;
             }
         }
     }
 
-    public void AddEmpty(FileId file, long latestVersion) => CompiledSources.Add(file, new(
-        file,
-        default,
-        latestVersion,
-        default,
-        CompilationStatus.Scheduled,
-        0,
-        false,
-        default,
-        default,
-        default,
-        new DiagnosticsCollection()
-    ));
+    public CompiledSourceVersionServer AddEmpty(FileId file, long version)
+    {
+        return CompiledSources.Ensure(file, () => new(file, version)).AddOrReplace(CompiledSourceVersionServer.CreateEmpty(file, version));
+    }
 }

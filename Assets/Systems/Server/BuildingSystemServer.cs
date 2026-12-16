@@ -10,7 +10,7 @@ using Unity.Transforms;
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation | WorldSystemFilterFlags.LocalSimulation)]
 public partial struct BuildingSystemServer : ISystem
 {
-    public const float MaxWireDistance = 12f;
+    public const float MaxWireDistance = 20f;
 
     // TODO: burst compatibility
     //[BurstCompile]
@@ -219,11 +219,11 @@ public partial struct BuildingSystemServer : ISystem
 
             if (connectorA == connectorB)
             {
-                Debug.Log($"{DebugEx.ServerPrefix} Failed to place wire: the ports are the same");
+                Debug.LogWarning($"{DebugEx.ServerPrefix} Failed to place wire: the ports are the same");
                 continue;
             }
 
-            if (math.distancesq(positionA, positionB) > MaxWireDistance)
+            if (math.distancesq(positionA, positionB) > MaxWireDistance * MaxWireDistance)
             {
                 Debug.Log($"{DebugEx.ServerPrefix} Failed to place wire: too far away");
                 continue;
